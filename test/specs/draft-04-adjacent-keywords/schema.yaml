@@ -1,0 +1,16 @@
+$schema: "http://json-schema.org/draft-04/schema#"
+title: "Draft 04 Adjacent Keywords Test"
+type: object
+properties:
+  person:
+    $ref: "#/definitions/Person"
+    title: "Person Reference"
+    description: "This should be ignored in Draft 04"
+definitions:
+  Person:
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer

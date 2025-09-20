@@ -5,6 +5,7 @@ import resolveExternal from "./resolve-external.js";
 import _bundle from "./bundle.js";
 import _dereference from "./dereference.js";
 import * as url from "./util/url.js";
+import { SpecificationDetector, createDefaultRegistry, type SpecificationInfo } from "./specification/index.js";
 import {
   JSONParserError,
   InvalidPointerError,
@@ -56,6 +57,28 @@ export class $RefParser<S extends object = JSONSchema, O extends ParserOptions<S
   $refs = new $Refs<S, O>();
 
   /**
+   * Information about the detected specification type and version
+   *
+   * @type {SpecificationInfo}
+   * @readonly
+   */
+  public specificationInfo: SpecificationInfo | null = null;
+
+  /**
+   * Specification detector instance
+   *
+   * @private
+   */
+  private detector = new SpecificationDetector();
+
+  /**
+   * Specification registry instance
+   *
+   * @private
+   */
+  private registry = createDefaultRegistry();
+
+  /**
    * Parses the given JSON schema.
    * This method does not resolve any JSON references.
    * It just reads a single file in JSON or YAML format, and parse it as a JavaScript object.
@@ -84,6 +107,7 @@ export class $RefParser<S extends object = JSONSchema, O extends ParserOptions<S
     // Reset everything
     this.schema = null;
     this.$refs = new $Refs();
+    this.specificationInfo = null;
 
     // If the path is a filesystem path, then convert it to a URL.
     // NOTE: According to the JSON Reference spec, these should already be URLs,
@@ -124,6 +148,12 @@ export class $RefParser<S extends object = JSONSchema, O extends ParserOptions<S
 
       if (result !== null && typeof result === "object" && !Buffer.isBuffer(result)) {
         this.schema = result;
+        
+        // Detect specification after parsing
+        if (this.schema) {
+          this.specificationInfo = this.detector.detect(this.schema);
+        }
+        
         return maybe(args.callback, Promise.resolve(this.schema!));
       } else if (args.options.continueOnError) {
         this.schema = null; // it's already set to null at line 79, but let's set it again for the sake of readability

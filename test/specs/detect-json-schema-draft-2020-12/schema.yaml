@@ -1,0 +1,26 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "JSON Schema Draft 2020-12 Example"
+type: object
+properties:
+  name:
+    type: string
+  age:
+    type: integer
+    minimum: 0
+  profile:
+    $dynamicRef: "#/$defs/Profile"
+$defs:
+  Profile:
+    $dynamicAnchor: "profile"
+    type: object
+    properties:
+      bio:
+        type: string
+      avatar:
+        $dynamicRef: "#/$defs/Image"
+  Image:
+    type: object
+    properties:
+      url:
+        type: string
+        format: uri

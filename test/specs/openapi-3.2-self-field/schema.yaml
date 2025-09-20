@@ -1,0 +1,36 @@
+openapi: "3.2.0"
+info:
+  title: "OpenAPI 3.2 Self Field Test"
+  version: "1.0.0"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /pets:
+    get:
+      summary: "List pets"
+      responses:
+        "200":
+          description: "A list of pets"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetList"
+components:
+  schemas:
+    Pet:
+      $self: "https://example.com/schemas/pet"
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          $ref: "address.json#/Address"
+    PetList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Pet"

@@ -1,0 +1,17 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "Draft 2020-12 Dynamic Reference Test"
+type: object
+properties:
+  tree:
+    $dynamicRef: "#/$defs/Node"
+$defs:
+  Node:
+    $dynamicAnchor: "node"
+    type: object
+    properties:
+      value:
+        type: string
+      children:
+        type: array
+        items:
+          $dynamicRef: "#node"
