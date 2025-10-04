@@ -1,0 +1,68 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/anchor-format-test.schema.json"
+title: "Draft 2019-09 $anchor Format Requirements Test"
+type: object
+
+properties:
+  # Valid $anchor formats
+  validAnchorLetter:
+    $id: "https://example.com/base1"
+    $anchor: "validAnchor"
+    type: string
+  
+  validAnchorUnderscore:
+    $id: "https://example.com/base2"
+    $anchor: "_validAnchor"
+    type: string
+  
+  validAnchorWithDigits:
+    $id: "https://example.com/base3"
+    $anchor: "anchor123"
+    type: string
+  
+  validAnchorWithHyphens:
+    $id: "https://example.com/base4"
+    $anchor: "valid-anchor"
+    type: string
+  
+  validAnchorWithPeriods:
+    $id: "https://example.com/base5"
+    $anchor: "valid.anchor"
+    type: string
+  
+  validAnchorWithColons:
+    $id: "https://example.com/base6"
+    $anchor: "valid:anchor"
+    type: string
+  
+  # Test references to these anchors
+  refToValidAnchor:
+    $ref: "https://example.com/base1#validAnchor"
+  
+  refToUnderscoreAnchor:
+    $ref: "https://example.com/base2#_validAnchor"
+  
+  refToDigitsAnchor:
+    $ref: "https://example.com/base3#anchor123"
+
+$defs:
+  # Nested anchors with different base URIs
+  NestedSchema:
+    $id: "https://example.com/nested"
+    type: object
+    properties:
+      item1:
+        $anchor: "item1"
+        type: string
+      item2:
+        $anchor: "item2"
+        type: integer
+  
+  # Test same anchor name with different base URIs (should be allowed)
+  AnotherNestedSchema:
+    $id: "https://example.com/another-nested"
+    type: object
+    properties:
+      item1:
+        $anchor: "item1"  # Same name as above but different base URI
+        type: boolean

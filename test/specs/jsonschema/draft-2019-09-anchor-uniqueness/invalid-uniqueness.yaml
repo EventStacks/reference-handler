@@ -1,0 +1,64 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/invalid-uniqueness.schema.json"
+title: "Invalid $anchor Uniqueness Test - Undefined Behavior"
+type: object
+
+properties:
+  # Test 1: Duplicate anchor names within same base URI (UNDEFINED BEHAVIOR)
+  duplicateTest1:
+    $id: "https://example.com/duplicate-base"
+    type: object
+    properties:
+      first:
+        $anchor: "duplicate-anchor"
+        type: string
+        title: "First occurrence of duplicate anchor"
+      
+      second:
+        $anchor: "duplicate-anchor"  # UNDEFINED BEHAVIOR: same anchor in same base URI
+        type: integer
+        title: "Second occurrence of duplicate anchor"
+  
+  # Test 2: Reference to duplicate anchor (behavior undefined)
+  refToDuplicate:
+    $ref: "https://example.com/duplicate-base#duplicate-anchor"
+
+$defs:
+  # Test 3: Multiple anchors with same name in same resource
+  ProblematicSchema:
+    $id: "https://example.com/problematic"
+    type: object
+    properties:
+      item1:
+        $anchor: "item"
+        type: string
+      
+      item2:
+        $anchor: "item"  # UNDEFINED BEHAVIOR: duplicate anchor in same resource
+        type: number
+      
+      nested:
+        type: object
+        properties:
+          item3:
+            $anchor: "item"  # UNDEFINED BEHAVIOR: another duplicate in same resource
+            type: boolean
+  
+  # Test 4: Root-level duplicate anchors
+  RootDuplicateTest:
+    $anchor: "root-anchor"
+    type: string
+  
+  AnotherRootDuplicate:
+    $anchor: "root-anchor"  # UNDEFINED BEHAVIOR: duplicate at root level
+    type: integer
+  
+  # Test 5: Mixed anchor and reference conflicts
+  ConflictingSchema:
+    $id: "https://example.com/conflict-test"
+    $anchor: "conflict"
+    type: object
+    properties:
+      nested:
+        $anchor: "conflict"  # UNDEFINED BEHAVIOR: same anchor as parent
+        type: string

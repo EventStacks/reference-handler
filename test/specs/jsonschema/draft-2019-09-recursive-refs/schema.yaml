@@ -1,0 +1,45 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/recursive-refs-test.schema.json"
+title: "Draft 2019-09 $recursiveRef and $recursiveAnchor Test"
+type: object
+
+# Test basic recursive reference
+$recursiveAnchor: true
+properties:
+  name:
+    type: string
+  children:
+    type: array
+    items:
+      $recursiveRef: "#"  # Self-reference using recursive anchor
+
+$defs:
+  # Test extensible recursive schema
+  ExtensibleNode:
+    $recursiveAnchor: true
+    type: object
+    properties:
+      id:
+        type: string
+      children:
+        type: array
+        items:
+          $recursiveRef: "#"
+    required: ["id"]
+  
+  # Extended version of the recursive schema
+  ExtendedNode:
+    allOf:
+      - $recursiveRef: "#/$defs/ExtensibleNode"
+      - type: object
+        properties:
+          metadata:
+            type: object
+            properties:
+              created:
+                type: string
+                format: date-time
+              tags:
+                type: array
+                items:
+                  type: string

@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "User Profile (Draft 7)",
+  "type": "object",
+  "required": ["id", "email", "name"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "age": {
+      "type": "integer",
+      "minimum": 13,
+      "maximum": 120
+    },
+    "address": {
+      "$ref": "#/definitions/address"
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "newsletter": {
+          "type": "boolean"
+        },
+        "notifications": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "age": {
+        "minimum": 18
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "canVote": {
+        "const": true
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "canVote": {
+        "const": false
+      }
+    }
+  },
+  "definitions": {
+    "address": {
+      "type": "object",
+      "required": ["street", "city"],
+      "properties": {
+        "street": {
+          "type": "string",
+          "minLength": 1
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "zipCode": {
+          "type": "string",
+          "pattern": "^[0-9]{5}(-[0-9]{4})?$"
+        }
+      }
+    }
+  }
+}

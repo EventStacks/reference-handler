@@ -1,0 +1,104 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/ref-allof-equivalence.schema.json"
+title: "Draft 2019-09 $ref + Adjacent Keywords = allOf Equivalence Test"
+type: object
+
+properties:
+  # Test case 1: $ref with adjacent type keyword
+  # This should be equivalent to {"type": "object", "allOf": [PersonSchema]}
+  personWithType:
+    $ref: "#/$defs/PersonSchema"
+    type: object
+    title: "Person with Type"
+    description: "A person object with additional type constraint"
+  
+  # Test case 2: $ref with validation keywords
+  # Should combine the referenced schema with additional constraints
+  personWithConstraints:
+    $ref: "#/$defs/PersonSchema"
+    required: ["email"]  # Additional required field
+    properties:
+      email:
+        type: string
+        format: email
+  
+  # Test case 3: $ref with multiple adjacent keywords
+  personWithMultipleKeywords:
+    $ref: "#/$defs/PersonSchema"
+    title: "Enhanced Person"
+    description: "Person with additional validation"
+    minProperties: 2
+    additionalProperties: false
+  
+  # Test case 4: Nested $ref with adjacent keywords
+  nestedPersonRef:
+    type: object
+    properties:
+      person:
+        $ref: "#/$defs/PersonSchema"
+        title: "Nested Person Reference"
+        examples:
+          - name: "John Doe"
+            age: 30
+  
+  # Test case 5: $ref with conditional keywords (Draft 2019-09 feature)
+  conditionalPerson:
+    $ref: "#/$defs/PersonSchema"
+    if:
+      properties:
+        age:
+          minimum: 18
+    then:
+      properties:
+        status:
+          const: "adult"
+    else:
+      properties:
+        status:
+          const: "minor"
+
+$defs:
+  PersonSchema:
+    type: object
+    properties:
+      name:
+        type: string
+        minLength: 1
+      age:
+        type: integer
+        minimum: 0
+        maximum: 150
+      address:
+        $ref: "#/$defs/AddressSchema"
+    required: ["name", "age"]
+  
+  AddressSchema:
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      country:
+        type: string
+        default: "USA"
+    required: ["street", "city"]
+  
+  # Schema for testing allOf equivalence manually
+  PersonWithTypeAllOf:
+    # This should be equivalent to personWithType above
+    type: object
+    title: "Person with Type"
+    description: "A person object with additional type constraint"
+    allOf:
+      - $ref: "#/$defs/PersonSchema"
+  
+  PersonWithConstraintsAllOf:
+    # This should be equivalent to personWithConstraints above
+    required: ["email"]
+    properties:
+      email:
+        type: string
+        format: email
+    allOf:
+      - $ref: "#/$defs/PersonSchema"

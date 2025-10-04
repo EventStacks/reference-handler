@@ -1,0 +1,83 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/relocated-schema.json"
+title: "Relocated Schema with Same Anchored Subschemas"
+type: object
+
+properties:
+  # Same references as original, should still work due to anchors
+  user:
+    $ref: "#user-info"
+  
+  address:
+    $ref: "#address-info"
+  
+  contact:
+    $ref: "#contact-info"
+  
+  # Additional property to show this is a different schema structure
+  metadata:
+    type: object
+    properties:
+      version:
+        type: string
+      lastModified:
+        type: string
+        format: date-time
+
+# Relocated the schemas to different structural positions
+# but keeping the same anchors - references should still work
+allOf:
+  - type: object
+    properties:
+      # User schema moved to a different structural location
+      relocated_user:
+        $anchor: "user-info"  # Same anchor as original
+        type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+          age:
+            type: integer
+            minimum: 0
+          email:
+            type: string
+            format: email
+        required: ["name", "email"]
+
+$defs:
+  # Address schema moved to $defs but with same anchor
+  SomeOtherName:
+    $anchor: "address-info"  # Same anchor as original
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      zipCode:
+        type: string
+        pattern: "^[0-9]{5}(-[0-9]{4})?$"
+      country:
+        type: string
+        default: "USA"
+    required: ["street", "city", "zipCode"]
+  
+  # Contact schema in a nested structure but with same anchor
+  NestedContainer:
+    type: object
+    properties:
+      contactDetails:
+        $anchor: "contact-info"  # Same anchor as original
+        type: object
+        properties:
+          phone:
+            type: string
+            pattern: "^\\+?[1-9]\\d{1,14}$"
+          email:
+            type: string
+            format: email
+          preferredMethod:
+            type: string
+            enum: ["phone", "email"]
+            default: "email"

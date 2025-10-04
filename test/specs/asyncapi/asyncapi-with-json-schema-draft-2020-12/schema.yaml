@@ -1,0 +1,147 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with JSON Schema Draft 2020-12"
+  version: "1.0.0"
+  description: "AsyncAPI document that references JSON Schema Draft 2020-12 schemas"
+
+servers:
+  production:
+    host: "orders.example.com"
+    protocol: "websockets"
+
+operations:
+  onOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/orderEvents"
+    messages:
+      - $ref: "#/components/messages/OrderCreated"
+  
+  sendOrderConfirmation:
+    action: send
+    channel:
+      $ref: "#/channels/confirmations"
+    messages:
+      - $ref: "#/components/messages/OrderConfirmation"
+
+channels:
+  orderEvents:
+    address: "orders.created"
+    messages:
+      OrderCreated:
+        $ref: "#/components/messages/OrderCreated"
+  
+  confirmations:
+    address: "orders.confirmations"
+    messages:
+      OrderConfirmation:
+        $ref: "#/components/messages/OrderConfirmation"
+
+components:
+  messages:
+    OrderCreated:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2020-12"
+        schema:
+          $schema: "https://json-schema.org/draft/2020-12/schema"
+          $id: "https://example.com/order-created.schema.json"
+          title: "Order Created Event"
+          type: object
+          required:
+            - id
+            - customer
+            - items
+            - total
+            - createdAt
+          properties:
+            id:
+              type: string
+              format: uuid
+            customer:
+              $ref: "customer-draft2020.json"
+            items:
+              type: array
+              items:
+                type: object
+                required:
+                  - productId
+                  - quantity
+                  - price
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: integer
+                    minimum: 1
+                  price:
+                    type: number
+                    minimum: 0
+                    multipleOf: 0.01
+                  name:
+                    type: string
+                    minLength: 1
+                unevaluatedProperties: false
+              minItems: 1
+            total:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            currency:
+              type: string
+              pattern: "^[A-Z]{3}$"
+              default: "USD"
+            # Draft 2020-12 prefixItems feature
+            coordinates:
+              type: array
+              prefixItems:
+                - type: number
+                  minimum: -90
+                  maximum: 90
+                - type: number
+                  minimum: -180
+                  maximum: 180
+              items: false
+            customFields:
+              type: object
+              properties:
+                fieldName:
+                  type: string
+                  minLength: 1
+                fieldValue:
+                  type: string
+              required: ["fieldName", "fieldValue"]
+              unevaluatedProperties: false
+            createdAt:
+              type: string
+              format: date-time
+          unevaluatedProperties: false
+    
+    OrderConfirmation:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2020-12"
+        schema:
+          $schema: "https://json-schema.org/draft/2020-12/schema"
+          $id: "https://example.com/order-confirmation.schema.json"
+          title: "Order Confirmation"
+          type: object
+          required:
+            - orderId
+            - status
+            - estimatedDelivery
+          properties:
+            orderId:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: ["confirmed", "processing", "shipped"]
+            estimatedDelivery:
+              type: string
+              format: date
+            trackingNumber:
+              type: string
+              pattern: "^[A-Z0-9]{10,20}$"
+          unevaluatedProperties: false

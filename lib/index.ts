@@ -5,7 +5,7 @@ import resolveExternal from "./resolve-external.js";
 import _bundle from "./bundle.js";
 import _dereference from "./dereference.js";
 import * as url from "./util/url.js";
-import { SpecificationDetector, createDefaultRegistry, type SpecificationInfo } from "./specification/index.js";
+import { specificationDetector, createDefaultRegistry, type SpecificationInfo } from "./specification/index.js";
 import {
   JSONParserError,
   InvalidPointerError,
@@ -69,7 +69,7 @@ export class $RefParser<S extends object = JSONSchema, O extends ParserOptions<S
    *
    * @private
    */
-  private detector = new SpecificationDetector();
+  private detector = specificationDetector;
 
   /**
    * Specification registry instance
@@ -152,6 +152,8 @@ export class $RefParser<S extends object = JSONSchema, O extends ParserOptions<S
         // Detect specification after parsing
         if (this.schema) {
           this.specificationInfo = this.detector.detect(this.schema);
+          // Set specification info on $refs for context-aware resolution
+          this.$refs.setSpecificationInfo(this.specificationInfo);
         }
         
         return maybe(args.callback, Promise.resolve(this.schema!));

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "External Order Schema (Draft 2020-12)",
+  "type": "object",
+  "required": ["id", "customer", "items", "total"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customer": {
+      "$ref": "customer-draft2020.json"
+    },
+    "items": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/orderItem"
+        }
+      ],
+      "items": {
+        "$ref": "#/$defs/orderItem"
+      },
+      "minItems": 1
+    },
+    "total": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.01
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "USD"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]
+    },
+    "customFields": {
+      "$ref": "#/$defs/customFieldsBase"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "orderItem": {
+      "type": "object",
+      "required": ["productId", "quantity", "unitPrice"],
+      "properties": {
+        "productId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "productName": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unitPrice": {
+          "type": "number",
+          "minimum": 0,
+          "multipleOf": 0.01
+        },
+        "totalPrice": {
+          "type": "number",
+          "minimum": 0,
+          "multipleOf": 0.01
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "customFieldsBase": {
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

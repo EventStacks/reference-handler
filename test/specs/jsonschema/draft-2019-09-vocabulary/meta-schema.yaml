@@ -1,0 +1,39 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/custom-meta-schema.json"
+title: "Custom Meta-Schema with Vocabulary Declarations"
+
+# Test $vocabulary keyword - key Draft 2019-09 feature
+$vocabulary:
+  "https://json-schema.org/draft/2019-09/vocab/core": true
+  "https://json-schema.org/draft/2019-09/vocab/applicator": true
+  "https://json-schema.org/draft/2019-09/vocab/validation": true
+  "https://json-schema.org/draft/2019-09/vocab/meta-data": false
+  "https://example.com/custom-vocab": false
+
+# Meta-schema definition
+type: object
+properties:
+  $schema:
+    type: string
+    format: uri
+  $id:
+    type: string
+    format: uri-reference
+  $anchor:
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_:.-]*$"
+  $ref:
+    type: string
+    format: uri-reference
+  $recursiveRef:
+    type: string
+    format: uri-reference
+  $recursiveAnchor:
+    type: boolean
+  $vocabulary:
+    type: object
+    additionalProperties:
+      type: boolean
+  $defs:
+    type: object
+    additionalProperties: true

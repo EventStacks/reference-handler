@@ -1,88 +1,139 @@
 import type { SpecificationInfo, SpecificationHandler } from './types.js';
 
 /**
- * Registry for specification handlers
+ * Registry state for specification handlers
  */
-export class SpecificationRegistry {
-  private handlers = new Map<string, SpecificationHandler>();
+interface RegistryState {
+  handlers: Map<string, SpecificationHandler>;
+}
 
-  /**
-   * Register a specification handler
-   */
-  register(pattern: string, handler: SpecificationHandler): void {
-    this.handlers.set(pattern, handler);
+/**
+ * Create a new registry state
+ */
+function createRegistryState(): RegistryState {
+  return {
+    handlers: new Map<string, SpecificationHandler>(),
+  };
+}
+
+/**
+ * Register a specification handler
+ */
+function registerHandler(state: RegistryState, pattern: string, handler: SpecificationHandler): void {
+  state.handlers.set(pattern, handler);
+}
+
+/**
+ * Get handler for a specification
+ */
+function getHandler(state: RegistryState, info: SpecificationInfo): SpecificationHandler {
+  // Try exact match first
+  const exactKey = `${info.type}:${info.version}`;
+  if (state.handlers.has(exactKey)) {
+    return state.handlers.get(exactKey)!;
   }
 
-  /**
-   * Get handler for a specification
-   */
-  getHandler(info: SpecificationInfo): SpecificationHandler {
-    // Try exact match first
-    const exactKey = `${info.type}:${info.version}`;
-    if (this.handlers.has(exactKey)) {
-      return this.handlers.get(exactKey)!;
-    }
-
-    // Try type-only match
-    const typeKey = info.type;
-    if (this.handlers.has(typeKey)) {
-      return this.handlers.get(typeKey)!;
-    }
-
-    // Try version pattern matches
-    for (const [pattern, handler] of this.handlers.entries()) {
-      if (this.matchesPattern(pattern, info)) {
-        return handler;
-      }
-    }
-
-    throw new Error(`No handler found for specification: ${info.type} ${info.version}`);
+  // Try type-only match
+  const typeKey = info.type;
+  if (state.handlers.has(typeKey)) {
+    return state.handlers.get(typeKey)!;
   }
 
-  /**
-   * Get all supported specifications
-   */
-  getSupportedSpecifications(): string[] {
-    return Array.from(this.handlers.keys());
+  // Try version pattern matches
+  for (const [pattern, handler] of state.handlers.entries()) {
+    if (matchesPattern(pattern, info)) {
+      return handler;
+    }
   }
 
-  /**
-   * Check if a handler exists for the specification
-   */
-  hasHandler(info: SpecificationInfo): boolean {
-    try {
-      this.getHandler(info);
-      return true;
-    } catch {
+  throw new Error(`No handler found for specification: ${info.type} ${info.version}`);
+}
+
+/**
+ * Get all supported specifications
+ */
+function getSupportedSpecifications(state: RegistryState): string[] {
+  return Array.from(state.handlers.keys());
+}
+
+/**
+ * Check if a handler exists for the specification
+ */
+function hasHandler(state: RegistryState, info: SpecificationInfo): boolean {
+  try {
+    getHandler(state, info);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if pattern matches specification info
+ */
+function matchesPattern(pattern: string, info: SpecificationInfo): boolean {
+  // Handle simple patterns like "json-schema", "openapi", etc.
+  if (pattern === info.type) {
+    return true;
+  }
+
+  // Handle version patterns like "json-schema:draft-*"
+  if (pattern.includes(':')) {
+    const [type, versionPattern] = pattern.split(':');
+    if (type !== info.type) {
       return false;
     }
+
+    // Simple wildcard matching
+    if (versionPattern.endsWith('*')) {
+      const prefix = versionPattern.slice(0, -1);
+      return info.version.startsWith(prefix);
+    }
+
+    return versionPattern === info.version;
   }
 
-  /**
-   * Check if pattern matches specification info
-   */
-  private matchesPattern(pattern: string, info: SpecificationInfo): boolean {
-    // Handle simple patterns like "json-schema", "openapi", etc.
-    if (pattern === info.type) {
-      return true;
-    }
+  return false;
+}
 
-    // Handle version patterns like "json-schema:draft-*"
-    if (pattern.includes(':')) {
-      const [type, versionPattern] = pattern.split(':');
-      if (type !== info.type) {
-        return false;
-      }
+/**
+ * Create a specification registry with functional interface
+ */
+export function createSpecificationRegistry(): {
+  register: (pattern: string, handler: SpecificationHandler) => void;
+  getHandler: (info: SpecificationInfo) => SpecificationHandler;
+  getSupportedSpecifications: () => string[];
+  hasHandler: (info: SpecificationInfo) => boolean;
+} {
+  const state = createRegistryState();
+  
+  return {
+    register: (pattern: string, handler: SpecificationHandler) => registerHandler(state, pattern, handler),
+    getHandler: (info: SpecificationInfo) => getHandler(state, info),
+    getSupportedSpecifications: () => getSupportedSpecifications(state),
+    hasHandler: (info: SpecificationInfo) => hasHandler(state, info),
+  };
+}
 
-      // Simple wildcard matching
-      if (versionPattern.endsWith('*')) {
-        const prefix = versionPattern.slice(0, -1);
-        return info.version.startsWith(prefix);
-      }
+/**
+ * Legacy class-like interface for backward compatibility
+ */
+export class SpecificationRegistry {
+  private registry = createSpecificationRegistry();
 
-      return versionPattern === info.version;
-    }
+  register(pattern: string, handler: SpecificationHandler): void {
+    this.registry.register(pattern, handler);
+  }
 
-    return false;
+  getHandler(info: SpecificationInfo): SpecificationHandler {
+    return this.registry.getHandler(info);
+  }
+
+  getSupportedSpecifications(): string[] {
+    return this.registry.getSupportedSpecifications();
+  }
+
+  hasHandler(info: SpecificationInfo): boolean {
+    return this.registry.hasHandler(info);
   }
 }

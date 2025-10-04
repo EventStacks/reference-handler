@@ -1,0 +1,69 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/json-pointer-relocated.json"
+title: "Relocated Schema with Broken JSON Pointer References"
+type: object
+
+properties:
+  # These JSON Pointer references will break because the structure changed
+  user:
+    $ref: "#/$defs/UserInfo"  # This will fail - UserInfo is no longer in $defs
+  
+  address:
+    $ref: "#/$defs/AddressInfo"  # This will fail - AddressInfo moved
+  
+  contact:
+    $ref: "#/$defs/ContactInfo"  # This will fail - ContactInfo moved
+
+# Schemas moved to different locations - JSON Pointer refs break
+allOf:
+  - type: object
+    properties:
+      # UserInfo moved here - JSON Pointer #/$defs/UserInfo no longer works
+      UserInfo:
+        type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+          age:
+            type: integer
+            minimum: 0
+          email:
+            type: string
+            format: email
+        required: ["name", "email"]
+
+# AddressInfo moved to root level
+AddressInfo:
+  type: object
+  properties:
+    street:
+      type: string
+    city:
+      type: string
+    zipCode:
+      type: string
+      pattern: "^[0-9]{5}(-[0-9]{4})?$"
+    country:
+      type: string
+      default: "USA"
+  required: ["street", "city", "zipCode"]
+
+$defs:
+  # Only ContactInfo remains in $defs, but in a nested structure
+  Container:
+    type: object
+    properties:
+      ContactInfo:
+        type: object
+        properties:
+          phone:
+            type: string
+            pattern: "^\\+?[1-9]\\d{1,14}$"
+          email:
+            type: string
+            format: email
+          preferredMethod:
+            type: string
+            enum: ["phone", "email"]
+            default: "email"

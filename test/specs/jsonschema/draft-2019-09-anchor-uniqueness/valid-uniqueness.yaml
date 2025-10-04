@@ -1,0 +1,83 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/valid-uniqueness.schema.json"
+title: "Valid $anchor Uniqueness Test"
+type: object
+
+properties:
+  # Test 1: Same anchor names with different base URIs (ALLOWED)
+  schema1:
+    $id: "https://example.com/schema1"
+    $anchor: "common-name"
+    type: string
+    title: "Schema 1 with common anchor name"
+  
+  schema2:
+    $id: "https://example.com/schema2"
+    $anchor: "common-name"  # Same anchor name but different base URI - ALLOWED
+    type: integer
+    title: "Schema 2 with same anchor name but different base URI"
+  
+  # Test 2: References to both schemas with same anchor names
+  refToSchema1:
+    $ref: "https://example.com/schema1#common-name"
+  
+  refToSchema2:
+    $ref: "https://example.com/schema2#common-name"
+  
+  # Test 3: Nested schemas with different base URIs
+  container:
+    type: object
+    properties:
+      nested1:
+        $id: "https://example.com/nested1"
+        type: object
+        properties:
+          item:
+            $anchor: "item-anchor"
+            type: string
+            description: "Item in nested1"
+      
+      nested2:
+        $id: "https://example.com/nested2"
+        type: object
+        properties:
+          item:
+            $anchor: "item-anchor"  # Same anchor name, different base URI
+            type: boolean
+            description: "Item in nested2"
+
+$defs:
+  # Test 4: Multiple schemas in $defs with unique anchors
+  PersonSchema:
+    $id: "https://example.com/person"
+    $anchor: "person"
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+  
+  CompanySchema:
+    $id: "https://example.com/company"
+    $anchor: "company"  # Different anchor name - ALLOWED
+    type: object
+    properties:
+      name:
+        type: string
+      employees:
+        type: array
+        items:
+          $ref: "https://example.com/person#person"
+  
+  # Test 5: Same anchor name but in different resource (different $id)
+  AnotherPersonSchema:
+    $id: "https://example.com/person-v2"
+    $anchor: "person"  # Same anchor name as PersonSchema but different base URI
+    type: object
+    properties:
+      fullName:
+        type: string
+      birthDate:
+        type: string
+        format: date

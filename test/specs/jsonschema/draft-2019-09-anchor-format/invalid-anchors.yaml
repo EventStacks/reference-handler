@@ -1,0 +1,44 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/invalid-anchor-test.schema.json"
+title: "Draft 2019-09 Invalid $anchor Formats"
+type: object
+
+properties:
+  # Invalid $anchor formats (should cause validation errors)
+  invalidAnchorStartsWithDigit:
+    $id: "https://example.com/invalid1"
+    $anchor: "123invalid"  # INVALID: starts with digit
+    type: string
+  
+  invalidAnchorStartsWithHyphen:
+    $id: "https://example.com/invalid2"
+    $anchor: "-invalid"    # INVALID: starts with hyphen
+    type: string
+  
+  invalidAnchorWithSpaces:
+    $id: "https://example.com/invalid3"
+    $anchor: "invalid anchor"  # INVALID: contains spaces
+    type: string
+  
+  invalidAnchorWithSpecialChars:
+    $id: "https://example.com/invalid4"
+    $anchor: "invalid@anchor"  # INVALID: contains @
+    type: string
+  
+  invalidAnchorWithHash:
+    $id: "https://example.com/invalid5"
+    $anchor: "#invalid"    # INVALID: contains # (should not include #)
+    type: string
+
+$defs:
+  # Test duplicate anchor names within same base URI (undefined behavior)
+  DuplicateAnchorSchema:
+    $id: "https://example.com/duplicate-test"
+    type: object
+    properties:
+      first:
+        $anchor: "duplicate"
+        type: string
+      second:
+        $anchor: "duplicate"  # UNDEFINED BEHAVIOR: same anchor name in same base URI
+        type: integer

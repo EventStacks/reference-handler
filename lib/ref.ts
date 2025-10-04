@@ -5,6 +5,7 @@ import { safePointerToPath, stripHash, getHash } from "./util/url.js";
 import type $Refs from "./refs.js";
 import type { ParserOptions } from "./options.js";
 import type { JSONSchema } from "./types";
+import type { SpecificationInfo } from "./specification/types.js";
 
 export type $RefError = JSONParserError | ResolverError | ParserError | MissingPointerError;
 
@@ -176,6 +177,51 @@ class $Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOpt
   }
 
   /**
+   * Determines whether the given value is a recursive reference ($recursiveRef)
+   *
+   * @param value - The value to inspect
+   * @returns
+   */
+  static is$RecursiveRef(value: unknown): value is { $recursiveRef: string } {
+    return (
+      Boolean(value) &&
+      typeof value === "object" &&
+      value !== null &&
+      "$recursiveRef" in value &&
+      typeof (value as any).$recursiveRef === "string" &&
+      (value as any).$recursiveRef.length > 0
+    );
+  }
+
+  /**
+   * Determines whether the given value is a dynamic reference ($dynamicRef)
+   *
+   * @param value - The value to inspect
+   * @returns
+   */
+  static is$DynamicRef(value: unknown): value is { $dynamicRef: string } {
+    return (
+      Boolean(value) &&
+      typeof value === "object" &&
+      value !== null &&
+      "$dynamicRef" in value &&
+      typeof (value as any).$dynamicRef === "string" &&
+      (value as any).$dynamicRef.length > 0
+    );
+  }
+
+  /**
+   * Determines whether the given value is any kind of reference
+   * ($ref, $recursiveRef, or $dynamicRef)
+   *
+   * @param value - The value to inspect
+   * @returns
+   */
+  static isAnyRef(value: unknown): boolean {
+    return this.is$Ref(value) || this.is$RecursiveRef(value) || this.is$DynamicRef(value);
+  }
+
+  /**
    * Determines whether the given value is an external JSON reference.
    *
    * @param value - The value to inspect
@@ -188,6 +234,7 @@ class $Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOpt
   /**
    * Determines whether the given value is a JSON reference, and whether it is allowed by the options.
    * For example, if it references an external file, then options.resolve.external must be true.
+   * Also handles dynamic references ($dynamicRef) for path-based resolution.
    *
    * @param value - The value to inspect
    * @param options
@@ -203,6 +250,16 @@ class $Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOpt
         return true;
       }
     }
+    
+    // Also handle $dynamicRef for path-based resolution (but only for path-based refs)
+    if (this.is$DynamicRef(value)) {
+      const dynamicRef = (value as any).$dynamicRef;
+      // Only treat path-based $dynamicRef like $ref, not anchor-based ones
+      if (dynamicRef.substring(0, 2) === "#/" || (dynamicRef[0] !== "#" && (!options || options.resolve?.external))) {
+        return true;
+      }
+    }
+    
     return undefined;
   }
 
@@ -245,6 +302,34 @@ class $Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOpt
   }
 
   /**
+   * Determines whether the given value is a pure $ref object (as opposed to a root schema that happens to contain $ref).
+   * Pure $ref objects should have adjacent keywords processing applied based on specification rules.
+   * Root schemas should always preserve their metadata regardless of specification.
+   * 
+   * @param value - The value to inspect
+   * @returns true if this is a pure $ref object, false if it's a root schema with $ref
+   */
+  static isPureRefObject(value: unknown): boolean {
+    if (!$Ref.is$Ref(value) || typeof value !== 'object' || value === null) {
+      return false;
+    }
+
+    // Schema-specific metadata keywords that strongly indicate this is a root schema
+    // These are never used as adjacent keywords in $ref objects
+    const rootSchemaKeywords = [
+      '$schema', '$id', 'id', '$vocabulary', '$comment',
+      'definitions', '$defs'
+    ];
+
+    // If the object has any root schema keywords, it's definitely a root schema
+    const hasRootSchemaKeywords = Object.keys(value).some(key => 
+      rootSchemaKeywords.includes(key)
+    );
+
+    return !hasRootSchemaKeywords;
+  }
+
+  /**
    * Returns the resolved value of a JSON Reference.
    * If necessary, the resolved value is merged with the JSON Reference to create a new object
    *
@@ -273,29 +358,66 @@ class $Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOpt
    *
    * @param $ref - The JSON reference object (the one with the "$ref" property)
    * @param resolvedValue - The resolved value, which can be any type
+   * @param specificationInfo - Optional specification info for version-specific behavior
    * @returns - Returns the dereferenced value
    */
   static dereference<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOptions<S>>(
     $ref: $Ref<S, O>,
     resolvedValue: S,
+    specificationInfo?: SpecificationInfo,
   ): S {
     if (resolvedValue && typeof resolvedValue === "object" && $Ref.isExtended$Ref($ref)) {
-      const merged = {};
-      for (const key of Object.keys($ref)) {
-        if (key !== "$ref") {
-          // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
-          merged[key] = $ref[key];
+      // Check if this is a pure $ref object or a root schema with $ref
+      const isPureRefObject = $Ref.isPureRefObject($ref);
+      
+      if (isPureRefObject) {
+        // This is a pure $ref object with adjacent keywords - apply specification rules
+        const shouldProcessAdjacentKeywords = specificationInfo?.features.supportsAdjacentKeywords ?? true;
+        
+        if (!shouldProcessAdjacentKeywords) {
+          // For JSON Schema Draft 04/06/07, ignore adjacent keywords in pure $ref objects
+          return resolvedValue;
         }
-      }
-
-      for (const key of Object.keys(resolvedValue)) {
-        if (!(key in merged)) {
-          // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
-          merged[key] = resolvedValue[key];
+        
+        // For newer specifications, merge adjacent keywords
+        const merged = {};
+        for (const key of Object.keys($ref)) {
+          if (key !== "$ref") {
+            // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+            merged[key] = $ref[key];
+          }
         }
-      }
 
-      return merged as S;
+        for (const key of Object.keys(resolvedValue)) {
+          if (!(key in merged)) {
+            // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+            merged[key] = resolvedValue[key];
+          }
+        }
+
+        return merged as S;
+      } else {
+        // This is a root schema with $ref - always preserve schema metadata
+        const merged = {};
+        
+        // First, copy all properties from the original schema (except $ref)
+        for (const key of Object.keys($ref)) {
+          if (key !== "$ref") {
+            // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+            merged[key] = $ref[key];
+          }
+        }
+        
+        // Then, merge in the resolved value properties (avoiding overwrites)
+        for (const key of Object.keys(resolvedValue)) {
+          if (!(key in merged)) {
+            // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
+            merged[key] = resolvedValue[key];
+          }
+        }
+
+        return merged as S;
+      }
     } else {
       // Completely replace the original reference with the resolved value
       return resolvedValue;

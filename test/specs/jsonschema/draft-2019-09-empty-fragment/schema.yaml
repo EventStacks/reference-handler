@@ -1,0 +1,62 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/empty-fragment-test.schema.json"
+title: "Draft 2019-09 Empty JSON Pointer Fragment Test"
+type: object
+
+properties:
+  # Test empty fragment equivalence
+  # https://example.com/some-schema# should be equivalent to https://example.com/some-schema
+  schemaWithEmptyFragment:
+    $id: "https://example.com/schema-with-empty#"
+    type: string
+    title: "Schema with Empty Fragment"
+  
+  schemaWithoutFragment:
+    $id: "https://example.com/schema-without-fragment"
+    type: string
+    title: "Schema without Fragment"
+  
+  # References to test empty fragment equivalence
+  refToEmptyFragment:
+    $ref: "https://example.com/schema-with-empty#"
+  
+  refWithoutFragment:
+    $ref: "https://example.com/schema-with-empty"
+  
+  # Test that both forms resolve to the same schema
+  refToSchemaWithoutFragment:
+    $ref: "https://example.com/schema-without-fragment"
+  
+  refToSchemaWithEmptyFragmentAdded:
+    $ref: "https://example.com/schema-without-fragment#"
+
+$defs:
+  # Test internal references with empty fragments
+  InternalSchema:
+    $id: "https://example.com/internal"
+    type: object
+    properties:
+      name:
+        type: string
+      # Self-reference with empty fragment
+      self:
+        $ref: "#"
+      # Self-reference without fragment  
+      selfNoFragment:
+        $ref: "https://example.com/internal"
+      # Reference to root with empty fragment
+      rootRef:
+        $ref: "https://example.com/empty-fragment-test.schema.json#"
+  
+  # Historical meta-schema usage example
+  # Empty fragments were historically used in meta-schemas
+  MetaSchemaExample:
+    $id: "https://example.com/meta#"
+    type: object
+    properties:
+      schema:
+        $ref: "#"  # Self-reference
+      definitions:
+        type: object
+        additionalProperties:
+          $ref: "#"  # Reference to root schema

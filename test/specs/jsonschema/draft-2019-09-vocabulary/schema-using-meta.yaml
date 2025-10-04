@@ -1,0 +1,32 @@
+$schema: "custom-meta-schema.json"
+$id: "https://example.com/schema-using-custom-meta.json"
+title: "Schema Using Custom Meta-Schema"
+type: object
+
+properties:
+  name:
+    type: string
+    minLength: 1
+  
+  age:
+    type: integer
+    minimum: 0
+  
+  tags:
+    type: array
+    items:
+      type: string
+    uniqueItems: true
+
+required: ["name"]
+
+$defs:
+  Address:
+    $anchor: "address"
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+    required: ["street", "city"]

@@ -1,0 +1,138 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with JSON Schema Draft 2019-09"
+  version: "1.0.0"
+  description: "AsyncAPI document that references JSON Schema Draft 2019-09 schemas"
+
+servers:
+  production:
+    host: "events.example.com"
+    protocol: "amqp"
+
+operations:
+  onProductUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/productEvents"
+    messages:
+      - $ref: "#/components/messages/ProductUpdated"
+  
+  sendInventoryAlert:
+    action: send
+    channel:
+      $ref: "#/channels/alerts"
+    messages:
+      - $ref: "#/components/messages/InventoryAlert"
+
+channels:
+  productEvents:
+    address: "product.updates"
+    messages:
+      ProductUpdated:
+        $ref: "#/components/messages/ProductUpdated"
+  
+  alerts:
+    address: "inventory.alerts"
+    messages:
+      InventoryAlert:
+        $ref: "#/components/messages/InventoryAlert"
+
+components:
+  messages:
+    ProductUpdated:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2019-09"
+        schema:
+          $schema: "https://json-schema.org/draft/2019-09/schema"
+          $id: "https://example.com/product-updated.schema.json"
+          title: "Product Updated Event"
+          type: object
+          required:
+            - id
+            - name
+            - price
+            - updatedAt
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            description:
+              type: string
+            price:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            discountPrice:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            categories:
+              type: array
+              items:
+                type: string
+              uniqueItems: true
+              minItems: 1
+            metadata:
+              $ref: "metadata-draft2019.json"
+            audit:
+              type: object
+              required:
+                - timestamp
+                - userId
+              properties:
+                timestamp:
+                  type: string
+                  format: date-time
+                userId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+            updatedAt:
+              type: string
+              format: date-time
+          # Draft 2019-09 specific features
+          unevaluatedProperties: false
+          dependentSchemas:
+            discountPrice:
+              properties:
+                discountReason:
+                  type: string
+                  enum: ["sale", "clearance", "promotion"]
+              required: ["discountReason"]
+    
+    InventoryAlert:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2019-09"
+        schema:
+          $schema: "https://json-schema.org/draft/2019-09/schema"
+          $id: "https://example.com/inventory-alert.schema.json"
+          title: "Inventory Alert"
+          type: object
+          required:
+            - productId
+            - alertType
+            - threshold
+            - currentLevel
+          properties:
+            productId:
+              type: string
+              format: uuid
+            alertType:
+              type: string
+              enum: ["low_stock", "out_of_stock", "overstock"]
+            threshold:
+              type: integer
+              minimum: 0
+            currentLevel:
+              type: integer
+              minimum: 0
+            message:
+              type: string
+          unevaluatedProperties: false

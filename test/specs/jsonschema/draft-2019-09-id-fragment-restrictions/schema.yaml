@@ -1,0 +1,38 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/id-fragment-test.schema.json"
+title: "Draft 2019-09 $id Fragment Restrictions Test"
+type: object
+properties:
+  validId:
+    # Valid: $id with absolute URI, no fragment
+    $id: "https://example.com/valid-schema"
+    type: string
+  
+  validIdWithEmptyFragment:
+    # Valid but not recommended: $id with empty fragment
+    $id: "https://example.com/valid-schema-empty#"
+    type: string
+  
+  anchorExample:
+    # Valid: Using $anchor for plain-name fragments instead of $id
+    $anchor: "my-anchor"
+    type: object
+    properties:
+      name:
+        type: string
+  
+  referenceToAnchor:
+    # Reference using the anchor
+    $ref: "#my-anchor"
+
+$defs:
+  # Test that $defs is used instead of definitions in Draft 2019-09
+  PersonSchema:
+    $id: "https://example.com/person"
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+        minimum: 0

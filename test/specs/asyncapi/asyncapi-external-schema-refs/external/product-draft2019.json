@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "External Product Schema (Draft 2019-09)",
+  "type": "object",
+  "required": ["id", "name", "price"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string"
+    },
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.01
+    },
+    "discountPrice": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.01
+    },
+    "category": {
+      "$ref": "category-draft2019.json"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "availability": {
+      "type": "object",
+      "properties": {
+        "inStock": {
+          "type": "boolean"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["inStock"]
+    }
+  },
+  "unevaluatedProperties": false,
+  "dependentSchemas": {
+    "discountPrice": {
+      "properties": {
+        "discountReason": {
+          "type": "string",
+          "enum": ["sale", "clearance", "promotion", "bulk", "loyalty"]
+        },
+        "validUntil": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["discountReason"]
+    }
+  }
+}

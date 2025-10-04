@@ -6,6 +6,9 @@ import type { DereferenceOptions, ParserOptions } from "./options.js";
 import type { JSONSchema } from "./types";
 import type $RefParser from "./index";
 import { TimeoutError } from "./util/errors";
+import type { SpecificationInfo } from "./specification/types.js";
+import { createDynamicRefContext, trackRecursiveAnchor, trackDynamicAnchor, type DynamicRefContext } from "./specification/dynamic-ref-resolver.js";
+import { postProcessDynamicReferences } from "./post-process-dynamic-refs.js";
 
 export default dereference;
 
@@ -32,9 +35,22 @@ function dereference<S extends object = JSONSchema, O extends ParserOptions<S> =
     parser.$refs,
     options,
     start,
+    parser.specificationInfo || undefined,
   );
   parser.$refs.circular = dereferenced.circular;
   parser.schema = dereferenced.value;
+  
+  // If no circular references were detected during dereferencing,
+  // check if the schema already contains circular object references
+  // (important for double-dereference scenarios)
+  if (!parser.$refs.circular && parser.schema && typeof parser.schema === 'object') {
+    parser.$refs.circular = hasCircularReferences(parser.schema);
+  }
+  
+  // Post-process dynamic references if supported
+  if (parser.specificationInfo?.features.supportsDynamicRefs && parser.schema) {
+    parser.schema = postProcessDynamicReferences(parser.schema, parser.specificationInfo);
+  }
 }
 
 /**
@@ -49,6 +65,7 @@ function dereference<S extends object = JSONSchema, O extends ParserOptions<S> =
  * @param $refs
  * @param options
  * @param startTime - The time when the dereferencing started
+ * @param specificationInfo - Optional specification info for version-specific behavior
  * @returns
  */
 function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOptions<S>>(
@@ -61,6 +78,7 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
   $refs: $Refs<S, O>,
   options: O,
   startTime: number,
+  specificationInfo?: SpecificationInfo,
 ) {
   let dereferenced;
   const result = {
@@ -89,6 +107,7 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
           $refs,
           options,
           startTime,
+          specificationInfo,
         );
         result.circular = dereferenced.circular;
         result.value = dereferenced.value;
@@ -117,6 +136,7 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
               $refs,
               options,
               startTime,
+              specificationInfo,
             );
             circular = dereferenced.circular;
             // Avoid pointless mutations; breaks frozen objects to no profit
@@ -148,6 +168,9 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
 
               derefOptions?.onDereference?.(value.$ref, obj[key], obj, key);
             }
+          // TODO: Add dynamic reference detection back here
+          // } else if (specificationInfo?.features.supportsDynamicRefs && $Ref.is$RecursiveRef(value)) {
+          //   // Handle $recursiveRef
           } else {
             if (!parents.has(value)) {
               dereferenced = crawl(
@@ -160,6 +183,7 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
                 $refs,
                 options,
                 startTime,
+                specificationInfo,
               );
               circular = dereferenced.circular;
               // Avoid pointless mutations; breaks frozen objects to no profit
@@ -194,6 +218,8 @@ function crawl<S extends object = JSONSchema, O extends ParserOptions<S> = Parse
  * @param dereferencedCache - An map of all the dereferenced objects
  * @param $refs
  * @param options
+ * @param startTime - The time when the dereferencing started
+ * @param specificationInfo - Optional specification info for version-specific behavior
  * @returns
  */
 function dereference$Ref<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOptions<S>>(
@@ -206,10 +232,22 @@ function dereference$Ref<S extends object = JSONSchema, O extends ParserOptions<
   $refs: $Refs<S, O>,
   options: O,
   startTime: number,
+  specificationInfo?: SpecificationInfo,
 ) {
-  const isExternalRef = $Ref.isExternal$Ref($ref);
+  // Handle $ref and $dynamicRef differently for safety
+  let refValue, isExternalRef;
+  if ($ref.$ref) {
+    refValue = $ref.$ref;
+    isExternalRef = $Ref.isExternal$Ref($ref);
+  } else if ($ref.$dynamicRef) {
+    refValue = $ref.$dynamicRef;
+    isExternalRef = refValue[0] !== "#";
+  } else {
+    throw new Error('Invalid reference object - neither $ref nor $dynamicRef found');
+  }
+  
   const shouldResolveOnCwd = isExternalRef && options?.dereference?.externalReferenceResolution === "root";
-  const $refPath = url.resolve(shouldResolveOnCwd ? url.cwd() : path, $ref.$ref);
+  const $refPath = url.resolve(shouldResolveOnCwd ? url.cwd() : path, refValue);
 
   const cache = dereferencedCache.get($refPath);
 
@@ -224,7 +262,7 @@ function dereference$Ref<S extends object = JSONSchema, O extends ParserOptions<
       if (refKeys.length > 1) {
         const extraKeys = {};
         for (const key of refKeys) {
-          if (key !== "$ref" && !(key in cache.value)) {
+          if (key !== "$ref" && key !== "$dynamicRef" && !(key in cache.value)) {
             // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
             extraKeys[key] = $ref[key];
           }
@@ -278,7 +316,7 @@ function dereference$Ref<S extends object = JSONSchema, O extends ParserOptions<
   }
 
   // Dereference the JSON reference
-  let dereferencedValue = $Ref.dereference($ref, pointer.value);
+  let dereferencedValue = $Ref.dereference($ref, pointer.value, specificationInfo);
 
   // Crawl the dereferenced value (unless it's circular)
   if (!circular) {
@@ -293,6 +331,7 @@ function dereference$Ref<S extends object = JSONSchema, O extends ParserOptions<
       $refs,
       options,
       startTime,
+      specificationInfo,
     );
     circular = dereferenced.circular;
     dereferencedValue = dereferenced.value;
@@ -358,4 +397,35 @@ function foundCircularReference(keyPath: any, $refs: any, options: any) {
     throw error;
   }
   return true;
+}
+
+/**
+ * Detects if a schema contains circular object references
+ * (used for double-dereference scenarios where circular structure already exists)
+ */
+function hasCircularReferences(obj: any, visited: Set<any> = new Set()): boolean {
+  if (!obj || typeof obj !== "object" || obj instanceof Date || obj instanceof RegExp) {
+    return false;
+  }
+
+  if (visited.has(obj)) {
+    return true; // Found a circular reference
+  }
+
+  visited.add(obj);
+
+  try {
+    // Check all properties
+    for (const key in obj) {
+      if (obj.hasOwnProperty(key)) {
+        if (hasCircularReferences(obj[key], visited)) {
+          return true;
+        }
+      }
+    }
+  } finally {
+    visited.delete(obj);
+  }
+
+  return false;
 }

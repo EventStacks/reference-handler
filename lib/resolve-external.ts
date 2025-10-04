@@ -7,6 +7,7 @@ import type $Refs from "./refs.js";
 import type { ParserOptions } from "./options.js";
 import type { JSONSchema } from "./types/index.js";
 import type $RefParser from "./index.js";
+import { defaultBaseUriResolver } from "./specification/base-uri-resolver.js";
 
 /**
  * Crawls the JSON schema, finds all external JSON references, and resolves their values.
@@ -99,7 +100,25 @@ async function resolve$Ref<S extends object = JSONSchema, O extends ParserOption
   options: O,
 ) {
   const shouldResolveOnCwd = options.dereference?.externalReferenceResolution === "root";
-  const resolvedPath = url.resolve(shouldResolveOnCwd ? url.cwd() : path, ($ref as JSONSchema).$ref!);
+  
+  let resolvedPath: string;
+  if (shouldResolveOnCwd) {
+    resolvedPath = url.resolve(url.cwd(), ($ref as JSONSchema).$ref!);
+  } else {
+    // Use specification-aware base URI resolution if available
+    if ($refs.specificationInfo && $refs._root$Ref.value) {
+      resolvedPath = defaultBaseUriResolver.resolve(
+        ($ref as JSONSchema).$ref!,
+        $refs._root$Ref.value,
+        path,
+        $refs.specificationInfo
+      );
+    } else {
+      // Fallback to standard URL resolution
+      resolvedPath = url.resolve(path, ($ref as JSONSchema).$ref!);
+    }
+  }
+  
   const withoutHash = url.stripHash(resolvedPath);
 
   // $ref.$ref = url.relative($refs._root$Ref.path, resolvedPath);

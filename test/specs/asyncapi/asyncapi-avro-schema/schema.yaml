@@ -1,0 +1,113 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI Avro Schema Test"
+  version: "1.0.0"
+  description: "AsyncAPI document testing Avro schema format support"
+
+servers:
+  production:
+    host: "avro.example.com"
+    protocol: "kafka"
+
+operations:
+  onAvroEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/avroEvents"
+    messages:
+      - $ref: "#/components/messages/AvroMessage"
+      - $ref: "#/components/messages/ExternalAvroMessage"
+      - $ref: "#/components/messages/JsonSchemaMessage"
+
+channels:
+  avroEvents:
+    address: "events.avro"
+    messages:
+      AvroMessage:
+        $ref: "#/components/messages/AvroMessage"
+      ExternalAvroMessage:
+        $ref: "#/components/messages/ExternalAvroMessage"
+      JsonSchemaMessage:
+        $ref: "#/components/messages/JsonSchemaMessage"
+
+components:
+  messages:
+    # Avro schema message
+    AvroMessage:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+        schema:
+          type: record
+          name: UserEvent
+          namespace: com.example.events
+          doc: "User event schema using Apache Avro"
+          fields:
+            - name: userId
+              type: string
+              doc: "Unique identifier for the user"
+            - name: eventType
+              type:
+                type: enum
+                name: EventType
+                symbols: ["LOGIN", "LOGOUT", "SIGNUP", "UPDATE_PROFILE"]
+              doc: "Type of user event"
+            - name: timestamp
+              type: long
+              doc: "Event timestamp in milliseconds since epoch"
+            - name: userAgent
+              type: ["null", "string"]
+              default: null
+              doc: "User agent string, optional"
+            - name: metadata
+              type:
+                type: record
+                name: EventMetadata
+                fields:
+                  - name: source
+                    type: string
+                    doc: "Source system that generated the event"
+                  - name: version
+                    type: string
+                    default: "1.0"
+                    doc: "Schema version"
+                  - name: correlationId
+                    type: ["null", "string"]
+                    default: null
+                    doc: "Correlation ID for tracing"
+              doc: "Event metadata"
+    
+    # External Avro schema reference
+    ExternalAvroMessage:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+        schema:
+          $ref: "external-avro.json"
+    
+    # JSON Schema message for comparison (mixed formats in same document)
+    JsonSchemaMessage:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $schema: "http://json-schema.org/draft-07/schema#"
+          title: "JSON Schema Message"
+          type: object
+          required: ["id", "name", "timestamp"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+            timestamp:
+              type: string
+              format: date-time
+            tags:
+              type: array
+              items:
+                type: string
+              uniqueItems: true
+          additionalProperties: false

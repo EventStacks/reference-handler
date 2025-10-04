@@ -1,43 +1,39 @@
 import type { SpecificationInfo, SpecificationFeatures } from './types.js';
 
 /**
- * Detects specification type and version from schema content
+ * Detect specification from schema object
  */
-export class SpecificationDetector {
-  /**
-   * Detect specification from schema object
-   */
-  detect(schema: any): SpecificationInfo {
+function detectSpecification(schema: any): SpecificationInfo {
     if (!schema || typeof schema !== 'object') {
-      return this.getDefaultSpecification();
+      return getDefaultSpecification();
     }
 
     // Try OpenAPI detection first (has explicit identifiers)
-    const openApiInfo = this.detectOpenApi(schema);
+    const openApiInfo = detectOpenApi(schema);
     if (openApiInfo) {
       return openApiInfo;
     }
 
     // Try AsyncAPI detection (has explicit identifiers)
-    const asyncApiInfo = this.detectAsyncApi(schema);
+    const asyncApiInfo = detectAsyncApi(schema);
     if (asyncApiInfo) {
       return asyncApiInfo;
     }
 
     // Try JSON Schema detection last (can have overlapping patterns)
-    const jsonSchemaInfo = this.detectJsonSchema(schema);
+    const jsonSchemaInfo = detectJsonSchema(schema);
     if (jsonSchemaInfo) {
       return jsonSchemaInfo;
     }
 
     // Default fallback
-    return this.getDefaultSpecification();
+    return getDefaultSpecification();
   }
 
-  /**
-   * Detect JSON Schema specification
-   */
-  private detectJsonSchema(schema: any): SpecificationInfo | null {
+/**
+ * Detect JSON Schema specification
+ */
+function detectJsonSchema(schema: any): SpecificationInfo | null {
     // Check for $schema field
     if (schema.$schema) {
       const schemaUri = schema.$schema.toLowerCase();
@@ -46,7 +42,7 @@ export class SpecificationDetector {
         return {
           type: 'json-schema',
           version: 'draft-04',
-          features: this.getJsonSchemaFeatures('draft-04')
+          features: getJsonSchemaFeatures('draft-04')
         };
       }
       
@@ -54,7 +50,7 @@ export class SpecificationDetector {
         return {
           type: 'json-schema',
           version: 'draft-06',
-          features: this.getJsonSchemaFeatures('draft-06')
+          features: getJsonSchemaFeatures('draft-06')
         };
       }
       
@@ -62,7 +58,7 @@ export class SpecificationDetector {
         return {
           type: 'json-schema',
           version: 'draft-07',
-          features: this.getJsonSchemaFeatures('draft-07')
+          features: getJsonSchemaFeatures('draft-07')
         };
       }
       
@@ -70,7 +66,7 @@ export class SpecificationDetector {
         return {
           type: 'json-schema',
           version: 'draft-2019-09',
-          features: this.getJsonSchemaFeatures('draft-2019-09')
+          features: getJsonSchemaFeatures('draft-2019-09')
         };
       }
       
@@ -78,33 +74,33 @@ export class SpecificationDetector {
         return {
           type: 'json-schema',
           version: 'draft-2020-12',
-          features: this.getJsonSchemaFeatures('draft-2020-12')
+          features: getJsonSchemaFeatures('draft-2020-12')
         };
       }
     }
 
     // Check for JSON Schema patterns (without explicit $schema)
-    if (this.hasJsonSchemaPatterns(schema)) {
+    if (hasJsonSchemaPatterns(schema)) {
       return {
         type: 'json-schema',
-        version: 'draft-07', // Default to draft-07 for schemas without $schema
-        features: this.getJsonSchemaFeatures('draft-07')
+        version: 'draft-2019-09', // Default to draft-2019-09 for backward compatibility
+        features: getJsonSchemaFeatures('draft-2019-09')
       };
     }
 
     return null;
   }
 
-  /**
-   * Detect OpenAPI specification
-   */
-  private detectOpenApi(schema: any): SpecificationInfo | null {
+/**
+ * Detect OpenAPI specification
+ */
+function detectOpenApi(schema: any): SpecificationInfo | null {
     // OpenAPI 2.0 (Swagger)
     if (schema.swagger) {
       return {
         type: 'openapi',
         version: schema.swagger,
-        features: this.getOpenApiFeatures(schema.swagger)
+        features: getOpenApiFeatures(schema.swagger)
       };
     }
 
@@ -113,32 +109,32 @@ export class SpecificationDetector {
       return {
         type: 'openapi',
         version: schema.openapi,
-        features: this.getOpenApiFeatures(schema.openapi)
+        features: getOpenApiFeatures(schema.openapi)
       };
     }
 
     return null;
   }
 
-  /**
-   * Detect AsyncAPI specification
-   */
-  private detectAsyncApi(schema: any): SpecificationInfo | null {
+/**
+ * Detect AsyncAPI specification
+ */
+function detectAsyncApi(schema: any): SpecificationInfo | null {
     if (schema.asyncapi) {
       return {
         type: 'asyncapi',
         version: schema.asyncapi,
-        features: this.getAsyncApiFeatures(schema.asyncapi)
+        features: getAsyncApiFeatures(schema.asyncapi)
       };
     }
 
     return null;
   }
 
-  /**
-   * Check for JSON Schema patterns
-   */
-  private hasJsonSchemaPatterns(schema: any): boolean {
+/**
+ * Check for JSON Schema patterns
+ */
+function hasJsonSchemaPatterns(schema: any): boolean {
     // Look for common JSON Schema keywords
     const jsonSchemaKeywords = [
       'type', 'properties', 'items', 'required', 'enum',
@@ -149,10 +145,10 @@ export class SpecificationDetector {
     return jsonSchemaKeywords.some(keyword => schema.hasOwnProperty(keyword));
   }
 
-  /**
-   * Get features for JSON Schema versions
-   */
-  private getJsonSchemaFeatures(version: string): SpecificationFeatures {
+/**
+ * Get features for JSON Schema versions
+ */
+function getJsonSchemaFeatures(version: string): SpecificationFeatures {
     switch (version) {
       case 'draft-04':
       case 'draft-05':
@@ -197,14 +193,14 @@ export class SpecificationDetector {
         };
 
       default:
-        return this.getJsonSchemaFeatures('draft-07'); // Default fallback
+        return getJsonSchemaFeatures('draft-07'); // Default fallback
     }
   }
 
-  /**
-   * Get features for OpenAPI versions
-   */
-  private getOpenApiFeatures(version: string): SpecificationFeatures {
+/**
+ * Get features for OpenAPI versions
+ */
+function getOpenApiFeatures(version: string): SpecificationFeatures {
     if (version === '2.0') {
       return {
         supportsAdjacentKeywords: false,
@@ -218,45 +214,45 @@ export class SpecificationDetector {
 
     if (version.startsWith('3.0')) {
       return {
-        supportsAdjacentKeywords: false,
+        supportsAdjacentKeywords: true,
         supportsDynamicRefs: false,
         supportsMultiFormat: false,
         baseUriStrategy: 'server',
         referenceExtensions: [],
-        definitionsKeyword: 'components'
+        definitionsKeyword: 'components/schemas'
       };
     }
 
     if (version.startsWith('3.1')) {
       return {
-        supportsAdjacentKeywords: false,
+        supportsAdjacentKeywords: true,
         supportsDynamicRefs: false,
         supportsMultiFormat: false,
         baseUriStrategy: 'id',
         referenceExtensions: ['summary', 'description'],
-        definitionsKeyword: 'components'
+        definitionsKeyword: 'components/schemas'
       };
     }
 
     if (version.startsWith('3.2')) {
       return {
-        supportsAdjacentKeywords: false,
+        supportsAdjacentKeywords: true,
         supportsDynamicRefs: false,
         supportsMultiFormat: false,
         baseUriStrategy: 'self',
         referenceExtensions: ['summary', 'description'],
-        definitionsKeyword: 'components'
+        definitionsKeyword: 'components/schemas'
       };
     }
 
     // Default to 3.0 features
-    return this.getOpenApiFeatures('3.0.0');
+    return getOpenApiFeatures('3.0.0');
   }
 
-  /**
-   * Get features for AsyncAPI versions
-   */
-  private getAsyncApiFeatures(version: string): SpecificationFeatures {
+/**
+ * Get features for AsyncAPI versions
+ */
+function getAsyncApiFeatures(version: string): SpecificationFeatures {
     if (version.startsWith('2.')) {
       return {
         supportsAdjacentKeywords: false,
@@ -264,7 +260,7 @@ export class SpecificationDetector {
         supportsMultiFormat: false,
         baseUriStrategy: 'document',
         referenceExtensions: [],
-        definitionsKeyword: 'components'
+        definitionsKeyword: 'components/schemas'
       };
     }
 
@@ -275,43 +271,43 @@ export class SpecificationDetector {
         supportsMultiFormat: true,
         baseUriStrategy: 'document',
         referenceExtensions: [],
-        definitionsKeyword: 'components'
+        definitionsKeyword: 'components/schemas'
       };
     }
 
     // Default to 2.x features
-    return this.getAsyncApiFeatures('2.0.0');
+    return getAsyncApiFeatures('2.0.0');
   }
 
-  /**
-   * Get default specification (JSON Schema Draft 07)
-   */
-  private getDefaultSpecification(): SpecificationInfo {
+/**
+ * Get default specification (JSON Schema Draft 07)
+ */
+function getDefaultSpecification(): SpecificationInfo {
     return {
       type: 'json-schema',
       version: 'draft-07',
-      features: this.getJsonSchemaFeatures('draft-07')
+      features: getJsonSchemaFeatures('draft-07')
     };
   }
 
-  /**
-   * Detect specification from file content
-   */
-  detectFromContent(content: any): SpecificationInfo {
-    return this.detect(content);
-  }
+/**
+ * Detect specification from file content
+ */
+function detectSpecificationFromContent(content: any): SpecificationInfo {
+  return detectSpecification(content);
+}
 
-  /**
-   * Detect specification from file path (basic heuristics)
-   */
-  detectFromPath(path: string): SpecificationInfo | null {
+/**
+ * Detect specification from file path (basic heuristics)
+ */
+function detectSpecificationFromPath(path: string): SpecificationInfo | null {
     const filename = path.toLowerCase();
     
     if (filename.includes('openapi') || filename.includes('swagger')) {
       return {
         type: 'openapi',
         version: '3.0.0', // Default assumption
-        features: this.getOpenApiFeatures('3.0.0')
+        features: getOpenApiFeatures('3.0.0')
       };
     }
     
@@ -319,11 +315,34 @@ export class SpecificationDetector {
       return {
         type: 'asyncapi',
         version: '2.0.0', // Default assumption
-        features: this.getAsyncApiFeatures('2.0.0')
+        features: getAsyncApiFeatures('2.0.0')
       };
     }
     
     // Cannot reliably detect JSON Schema from path alone
     return null;
-  }
 }
+
+/**
+ * Specification detector object with all detection functions
+ */
+export const specificationDetector = {
+  detect: detectSpecification,
+  detectFromContent: detectSpecificationFromContent,
+  detectFromPath: detectSpecificationFromPath,
+};
+
+// Export individual functions for direct use
+export {
+  detectSpecification,
+  detectSpecificationFromContent,
+  detectSpecificationFromPath,
+  detectJsonSchema,
+  detectOpenApi,
+  detectAsyncApi,
+  hasJsonSchemaPatterns,
+  getJsonSchemaFeatures,
+  getOpenApiFeatures,
+  getAsyncApiFeatures,
+  getDefaultSpecification,
+};

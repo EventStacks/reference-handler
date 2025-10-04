@@ -4,6 +4,8 @@ import type { JSONSchema4Type, JSONSchema6Type, JSONSchema7Type } from "json-sch
 import type { ParserOptions } from "./options.js";
 import convertPathToPosix from "./util/convert-path-to-posix";
 import type { JSONSchema } from "./types";
+import type { SpecificationInfo } from "./specification/types.js";
+import { defaultBaseUriResolver } from "./specification/index.js";
 
 interface $RefsMap<S extends object = JSONSchema, O extends ParserOptions<S> = ParserOptions<S>> {
   [url: string]: $Ref<S, O>;
@@ -22,6 +24,12 @@ export default class $Refs<S extends object = JSONSchema, O extends ParserOption
    * See https://apidevtools.com/json-schema-ref-parser/docs/refs.html#circular
    */
   public circular: boolean;
+
+  /**
+   * Specification information for context-aware resolution
+   * @private
+   */
+  private specificationInfo: SpecificationInfo | undefined;
 
   /**
    * Returns the paths/URLs of all the files in your schema (including the main schema file).
@@ -67,7 +75,7 @@ export default class $Refs<S extends object = JSONSchema, O extends ParserOption
    * @param [options]
    * @returns
    */
-  exists(path: string, options: any) {
+  exists(path: string, options?: any) {
     try {
       this._resolve(path, "", options);
       return true;
@@ -144,15 +152,32 @@ export default class $Refs<S extends object = JSONSchema, O extends ParserOption
    * @protected
    */
   _resolve(path: string, pathFromRoot: string, options?: O) {
-    const absPath = url.resolve(this._root$Ref.path!, path);
-    const withoutHash = url.stripHash(absPath);
-    const $ref = this._$refs[withoutHash];
-
-    if (!$ref) {
-      throw new Error(`Error resolving $ref pointer "${path}". \n"${withoutHash}" not found.`);
+    // First try the original behavior to see if the document exists
+    const originalAbsPath = url.resolve(this._root$Ref.path!, path);
+    const originalWithoutHash = url.stripHash(originalAbsPath);
+    
+    // Check if the document exists with the original path resolution
+    if (this._$refs[originalWithoutHash]) {
+      return this._$refs[originalWithoutHash].resolve(originalAbsPath, options, path, pathFromRoot);
+    }
+    
+    // If not found and we have specification info, try specification-aware resolution
+    if (this.specificationInfo && this._root$Ref.value) {
+      const specAwarePath = defaultBaseUriResolver.resolve(
+        path,
+        this._root$Ref.value,
+        this._root$Ref.path!,
+        this.specificationInfo
+      );
+      const specAwareWithoutHash = url.stripHash(specAwarePath);
+      
+      if (this._$refs[specAwareWithoutHash]) {
+        return this._$refs[specAwareWithoutHash].resolve(specAwarePath, options, path, pathFromRoot);
+      }
     }
 
-    return $ref.resolve(absPath, options, path, pathFromRoot);
+    // If neither approach found the document, throw an error
+    throw new Error(`Error resolving $ref pointer "${path}". \n"${originalWithoutHash}" not found.`);
   }
 
   /**
@@ -183,6 +208,19 @@ export default class $Refs<S extends object = JSONSchema, O extends ParserOption
 
     // @ts-ignore
     this._root$Ref = null;
+  }
+
+  /**
+   * Sets the specification information for context-aware resolution
+   * 
+   * @param specificationInfo - The specification information
+   */
+  setSpecificationInfo(specificationInfo: SpecificationInfo | null) {
+    if (specificationInfo) {
+      this.specificationInfo = specificationInfo;
+    } else {
+      this.specificationInfo = undefined;
+    }
   }
 
   /**

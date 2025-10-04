@@ -14,7 +14,7 @@ export interface SpecificationFeatures {
   supportsMultiFormat: boolean;
   baseUriStrategy: 'document' | 'server' | 'id' | 'self';
   referenceExtensions: string[];
-  definitionsKeyword: 'definitions' | '$defs' | 'components';
+  definitionsKeyword: 'definitions' | '$defs' | 'components/schemas';
 }
 
 export interface ResolutionContext {

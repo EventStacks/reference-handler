@@ -1,0 +1,117 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with JSON Schema Draft 7"
+  version: "1.0.0"
+  description: "AsyncAPI document that references JSON Schema Draft 7 schemas"
+
+servers:
+  production:
+    host: "api.example.com"
+    protocol: "kafka"
+
+operations:
+  onUserCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/userEvents"
+    messages:
+      - $ref: "#/components/messages/UserCreated"
+  
+  sendUserNotification:
+    action: send
+    channel:
+      $ref: "#/channels/notifications"
+    messages:
+      - $ref: "#/components/messages/UserNotification"
+
+channels:
+  userEvents:
+    address: "user.events"
+    messages:
+      UserCreated:
+        $ref: "#/components/messages/UserCreated"
+  
+  notifications:
+    address: "user.notifications"
+    messages:
+      UserNotification:
+        $ref: "#/components/messages/UserNotification"
+
+components:
+  messages:
+    UserCreated:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $schema: "http://json-schema.org/draft-07/schema#"
+          title: "User Created Event"
+          type: object
+          required:
+            - id
+            - email
+            - createdAt
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            age:
+              type: integer
+              minimum: 0
+              maximum: 150
+            tags:
+              type: array
+              items:
+                type: string
+              uniqueItems: true
+            address:
+              $ref: "address-draft7.json"
+            createdAt:
+              type: string
+              format: date-time
+          # JSON Schema Draft 7 conditional schema
+          if:
+            properties:
+              age:
+                minimum: 18
+          then:
+            properties:
+              canVote:
+                const: true
+          else:
+            properties:
+              canVote:
+                const: false
+    
+    UserNotification:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $schema: "http://json-schema.org/draft-07/schema#"
+          title: "User Notification"
+          type: object
+          required:
+            - userId
+            - message
+            - timestamp
+          properties:
+            userId:
+              type: string
+              format: uuid
+            message:
+              type: string
+            priority:
+              type: string
+              enum: ["low", "medium", "high"]
+              default: "medium"
+            timestamp:
+              type: string
+              format: date-time

@@ -1,0 +1,59 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/json-pointer-schema.json"
+title: "Schema Using JSON Pointer References (Fragile)"
+type: object
+
+properties:
+  # These references use JSON Pointer - they break when structure changes
+  user:
+    $ref: "#/$defs/UserInfo"
+  
+  address:
+    $ref: "#/$defs/AddressInfo"
+  
+  contact:
+    $ref: "#/$defs/ContactInfo"
+
+$defs:
+  UserInfo:
+    type: object
+    properties:
+      name:
+        type: string
+        minLength: 1
+      age:
+        type: integer
+        minimum: 0
+      email:
+        type: string
+        format: email
+    required: ["name", "email"]
+  
+  AddressInfo:
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      zipCode:
+        type: string
+        pattern: "^[0-9]{5}(-[0-9]{4})?$"
+      country:
+        type: string
+        default: "USA"
+    required: ["street", "city", "zipCode"]
+  
+  ContactInfo:
+    type: object
+    properties:
+      phone:
+        type: string
+        pattern: "^\\+?[1-9]\\d{1,14}$"
+      email:
+        type: string
+        format: email
+      preferredMethod:
+        type: string
+        enum: ["phone", "email"]
+        default: "email"

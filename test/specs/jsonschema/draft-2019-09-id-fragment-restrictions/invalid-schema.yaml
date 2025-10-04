@@ -1,0 +1,14 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/invalid-id-test.schema.json"
+title: "Draft 2019-09 Invalid $id Fragment Test"
+type: object
+properties:
+  # This should be invalid in Draft 2019-09
+  invalidIdWithFragment:
+    $id: "https://example.com/invalid-schema#some-fragment"
+    type: string
+  
+  # This should also be invalid
+  invalidIdWithJsonPointer:
+    $id: "https://example.com/invalid-schema#/properties/something"
+    type: string

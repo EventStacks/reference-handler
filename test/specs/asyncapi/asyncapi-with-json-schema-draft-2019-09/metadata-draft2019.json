@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "$id": "https://example.com/metadata.schema.json",
+  "title": "Product Metadata Schema (Draft 2019-09)",
+  "type": "object",
+  "required": ["createdBy", "updatedBy"],
+  "properties": {
+    "createdBy": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "updatedBy": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "source": {
+      "type": "string",
+      "enum": ["api", "import", "migration", "manual"]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "userReference": {
+      "$anchor": "user-ref",
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

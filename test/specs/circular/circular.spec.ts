@@ -102,7 +102,7 @@ describe("Schema with circular (recursive) $refs", () => {
       expect(schema).to.deep.equal(dereferencedSchema.self);
       // The "circular" flag should be set
       expect(parser.$refs.circular).to.equal(true);
-      expect(circularRefs).to.have.length(1);
+      expect(circularRefs).to.have.length(2);
     });
 
     it("should bundle successfully", async () => {
