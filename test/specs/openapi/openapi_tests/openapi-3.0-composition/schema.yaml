@@ -1,0 +1,157 @@
+openapi: "3.0.0"
+info:
+  title: "OpenAPI 3.0 Schema Composition Test"
+  version: "1.0.0"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /employee:
+    get:
+      summary: "Get employee"
+      responses:
+        "200":
+          description: "An employee"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+  /manager:
+    get:
+      summary: "Get manager"
+      responses:
+        "200":
+          description: "A manager"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Manager"
+  /payment:
+    post:
+      summary: "Process payment"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Payment"
+      responses:
+        "200":
+          description: "Payment processed"
+  /contact:
+    get:
+      summary: "Get contact information"
+      responses:
+        "200":
+          description: "Contact information"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+  /animal:
+    get:
+      summary: "Get animal"
+      responses:
+        "200":
+          description: "An animal"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Animal"
+components:
+  schemas:
+    Person:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+    Employee:
+      allOf:
+        - $ref: "#/components/schemas/Person"
+        - type: object
+          required:
+            - employeeId
+          properties:
+            employeeId:
+              type: string
+            department:
+              type: string
+    Manager:
+      allOf:
+        - $ref: "#/components/schemas/Employee"
+        - type: object
+          properties:
+            teamSize:
+              type: integer
+            reports:
+              type: array
+              items:
+                $ref: "#/components/schemas/Employee"
+    CreditCard:
+      type: object
+      required:
+        - cardNumber
+        - cvv
+      properties:
+        cardNumber:
+          type: string
+        cvv:
+          type: string
+        expiryDate:
+          type: string
+    PayPal:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+    Payment:
+      oneOf:
+        - $ref: "#/components/schemas/CreditCard"
+        - $ref: "#/components/schemas/PayPal"
+    Email:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+    Phone:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+    Contact:
+      anyOf:
+        - $ref: "#/components/schemas/Email"
+        - $ref: "#/components/schemas/Phone"
+    Animal:
+      type: object
+      discriminator:
+        propertyName: animalType
+      required:
+        - animalType
+      properties:
+        animalType:
+          type: string
+      oneOf:
+        - $ref: "#/components/schemas/Cat"
+        - $ref: "#/components/schemas/Dog"
+    Cat:
+      allOf:
+        - $ref: "#/components/schemas/Animal"
+        - type: object
+          properties:
+            meowVolume:
+              type: integer
+    Dog:
+      allOf:
+        - $ref: "#/components/schemas/Animal"
+        - type: object
+          properties:
+            barkVolume:
+              type: integer
+

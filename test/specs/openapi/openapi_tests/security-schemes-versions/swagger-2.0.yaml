@@ -1,0 +1,45 @@
+swagger: "2.0"
+info:
+  title: "Security Schemes Test - OpenAPI 2.0"
+  version: "1.0.0"
+host: "api.example.com"
+basePath: "/v1"
+schemes:
+  - https
+paths:
+  /protected:
+    get:
+      summary: "Protected endpoint"
+      security:
+        - api_key: []
+      responses:
+        "200":
+          description: "Success"
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+  /oauth:
+    get:
+      summary: "OAuth protected"
+      security:
+        - oauth2: [read, write]
+      responses:
+        "200":
+          description: "Success"
+securityDefinitions:
+  api_key:
+    type: apiKey
+    name: X-API-Key
+    in: header
+  basic_auth:
+    type: basic
+  oauth2:
+    type: oauth2
+    flow: implicit
+    authorizationUrl: https://example.com/oauth/authorize
+    scopes:
+      read: Read access
+      write: Write access
+

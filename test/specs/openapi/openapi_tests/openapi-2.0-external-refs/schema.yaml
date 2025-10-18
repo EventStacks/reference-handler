@@ -1,0 +1,60 @@
+swagger: "2.0"
+info:
+  title: "OpenAPI 2.0 External References Test"
+  version: "1.0.0"
+  description: "Test external references in OpenAPI 2.0"
+host: "api.example.com"
+basePath: "/v1"
+schemes:
+  - https
+paths:
+  /pets:
+    get:
+      summary: "List all pets"
+      operationId: "listPets"
+      responses:
+        "200":
+          description: "A list of pets"
+          schema:
+            type: array
+            items:
+              $ref: "definitions.yaml#/Pet"
+  /pets/{id}:
+    get:
+      summary: "Get a pet by ID"
+      operationId: "getPet"
+      parameters:
+        - $ref: "#/parameters/petId"
+      responses:
+        "200":
+          description: "A pet"
+          schema:
+            $ref: "definitions.yaml#/Pet"
+        "404":
+          $ref: "#/responses/NotFound"
+definitions:
+  Error:
+    type: object
+    required:
+      - code
+      - message
+    properties:
+      code:
+        type: integer
+        format: int32
+      message:
+        type: string
+parameters:
+  petId:
+    name: id
+    in: path
+    description: "Pet ID"
+    required: true
+    type: integer
+    format: int64
+responses:
+  NotFound:
+    description: "Not found"
+    schema:
+      $ref: "#/definitions/Error"
+

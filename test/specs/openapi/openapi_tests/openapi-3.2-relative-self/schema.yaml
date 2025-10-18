@@ -1,0 +1,82 @@
+openapi: "3.2.0"
+$self: "/api/v1/openapi"
+info:
+  title: "OpenAPI 3.2 Relative $self Test"
+  version: "1.0.0"
+  description: "Test relative $self for environment-agnostic APIs"
+servers:
+  - url: "{protocol}://{host}/v1"
+    variables:
+      protocol:
+        default: https
+        enum: [http, https]
+      host:
+        default: api.example.com
+paths:
+  /users:
+    get:
+      summary: "List users"
+      responses:
+        "200":
+          description: "List of users"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      summary: "Create user"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+      responses:
+        "201":
+          description: "User created"
+  /products:
+    get:
+      summary: "List products"
+      responses:
+        "200":
+          description: "List of products"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+components:
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - username
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        address:
+          $ref: "common-schemas.yaml#/Address"
+    Product:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        category:
+          $ref: "common-schemas.yaml#/Category"
+

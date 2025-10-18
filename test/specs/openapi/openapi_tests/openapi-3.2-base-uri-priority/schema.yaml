@@ -1,0 +1,75 @@
+openapi: "3.2.0"
+$self: "https://override.example.com/api/openapi"
+info:
+  title: "OpenAPI 3.2 Base URI Priority Test"
+  version: "1.0.0"
+  description: "Test base URI resolution priority: $self > retrieval URI"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /pets:
+    get:
+      summary: "List pets"
+      responses:
+        "200":
+          description: "List of pets"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pet"
+  /products:
+    get:
+      summary: "List products"
+      responses:
+        "200":
+          description: "List of products"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+components:
+  schemas:
+    Pet:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [dog, cat, bird]
+    Product:
+      $id: "https://example.com/schemas/product"
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          $ref: "#/$defs/Price"
+      $defs:
+        Price:
+          type: object
+          required:
+            - amount
+            - currency
+          properties:
+            amount:
+              type: number
+              minimum: 0
+            currency:
+              type: string
+              enum: [USD, EUR, GBP]
+

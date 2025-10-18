@@ -1,0 +1,125 @@
+openapi: "3.1.0"
+info:
+  title: "OpenAPI 3.1 PathItems Test"
+  version: "1.0.0"
+  description: "Test PathItems in components (new in OpenAPI 3.1)"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /users/{id}:
+    $ref: "#/components/pathItems/ResourceById"
+  /products/{id}:
+    $ref: "#/components/pathItems/ProductById"
+  /health:
+    $ref: "health-path.yaml"
+components:
+  pathItems:
+    ResourceById:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      get:
+        summary: "Get resource by ID"
+        operationId: "getResourceById"
+        responses:
+          "200":
+            description: "Successful response"
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/User"
+          "404":
+            $ref: "#/components/responses/NotFound"
+      put:
+        summary: "Update resource by ID"
+        operationId: "updateResourceById"
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        responses:
+          "200":
+            description: "Updated successfully"
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/User"
+          "404":
+            $ref: "#/components/responses/NotFound"
+      delete:
+        summary: "Delete resource by ID"
+        operationId: "deleteResourceById"
+        responses:
+          "204":
+            description: "Deleted successfully"
+          "404":
+            $ref: "#/components/responses/NotFound"
+    ProductById:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      get:
+        summary: "Get product by ID"
+        responses:
+          "200":
+            description: "Product found"
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/Product"
+          "404":
+            $ref: "#/components/responses/NotFound"
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - username
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+    Product:
+      type: object
+      required:
+        - id
+        - productName
+      properties:
+        id:
+          type: integer
+        productName:
+          type: string
+        price:
+          type: number
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+  responses:
+    NotFound:
+      description: "Resource not found"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+

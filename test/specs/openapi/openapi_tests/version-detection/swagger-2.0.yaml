@@ -1,0 +1,27 @@
+swagger: "2.0"
+info:
+  title: "Version Detection Test - Swagger 2.0"
+  version: "1.0.0"
+host: "api.example.com"
+basePath: "/v1"
+schemes:
+  - https
+  - http
+paths:
+  /pets:
+    get:
+      summary: "List pets"
+      responses:
+        "200":
+          description: "Success"
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/Pet"
+definitions:
+  Pet:
+    type: object
+    properties:
+      name:
+        type: string
+

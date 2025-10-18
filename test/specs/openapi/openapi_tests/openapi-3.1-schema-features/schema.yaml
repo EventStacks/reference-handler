@@ -1,0 +1,172 @@
+openapi: "3.1.0"
+info:
+  title: "OpenAPI 3.1 JSON Schema 2020-12 Features Test"
+  version: "1.0.0"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /user:
+    get:
+      summary: "Get user"
+      responses:
+        "200":
+          description: "A user"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+  /product:
+    get:
+      summary: "Get product"
+      responses:
+        "200":
+          description: "A product"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+  /billing:
+    post:
+      summary: "Submit billing information"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingInfo"
+      responses:
+        "200":
+          description: "Billing processed"
+  /coordinate:
+    get:
+      summary: "Get coordinate"
+      responses:
+        "200":
+          description: "A coordinate"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coordinate"
+  /creditcard:
+    post:
+      summary: "Submit credit card"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreditCard"
+      responses:
+        "200":
+          description: "Card processed"
+  /dynamic:
+    get:
+      summary: "Get dynamic object"
+      responses:
+        "200":
+          description: "Dynamic object"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DynamicObject"
+  /strict:
+    post:
+      summary: "Submit strict object"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StrictObject"
+      responses:
+        "200":
+          description: "Object processed"
+components:
+  schemas:
+    User:
+      $id: "https://example.com/schemas/user"
+      type: object
+      required:
+        - id
+        - username
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+    Product:
+      type: object
+      $defs:
+        positiveNumber:
+          $anchor: positiveNumber
+          type: number
+          minimum: 0
+      properties:
+        name:
+          type: string
+        price:
+          $ref: "#positiveNumber"
+        quantity:
+          $ref: "#positiveNumber"
+    BillingInfo:
+      type: object
+      properties:
+        country:
+          type: string
+      if:
+        properties:
+          country:
+            const: "US"
+      then:
+        properties:
+          postalCode:
+            type: string
+            pattern: "^\\d{5}(-\\d{4})?$"
+      else:
+        properties:
+          postalCode:
+            type: string
+    Coordinate:
+      type: array
+      prefixItems:
+        - type: number
+          description: "Latitude"
+        - type: number
+          description: "Longitude"
+      items: false
+      minItems: 2
+      maxItems: 2
+    CreditCard:
+      type: object
+      properties:
+        cardNumber:
+          type: string
+        cvv:
+          type: string
+      dependentSchemas:
+        cardNumber:
+          required: ["cvv"]
+          properties:
+            cvv:
+              minLength: 3
+              maxLength: 4
+    DynamicObject:
+      type: object
+      patternProperties:
+        "^S_":
+          type: string
+        "^I_":
+          type: integer
+      additionalProperties: false
+    StrictObject:
+      allOf:
+        - type: object
+          properties:
+            name:
+              type: string
+        - type: object
+          properties:
+            age:
+              type: integer
+      unevaluatedProperties: false
+

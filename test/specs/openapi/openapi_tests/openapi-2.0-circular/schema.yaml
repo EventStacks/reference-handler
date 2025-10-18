@@ -1,0 +1,71 @@
+swagger: "2.0"
+info:
+  title: "OpenAPI 2.0 Circular References Test"
+  version: "1.0.0"
+host: "api.example.com"
+paths:
+  /person:
+    get:
+      summary: "Get person"
+      responses:
+        "200":
+          description: "A person"
+          schema:
+            $ref: "#/definitions/Person"
+  /tree:
+    get:
+      summary: "Get tree node"
+      responses:
+        "200":
+          description: "A tree node"
+          schema:
+            $ref: "#/definitions/Node"
+  /employee:
+    get:
+      summary: "Get employee"
+      responses:
+        "200":
+          description: "An employee"
+          schema:
+            $ref: "#/definitions/Employee"
+definitions:
+  Person:
+    type: object
+    required:
+      - id
+      - name
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      address:
+        $ref: "#/definitions/Address"
+  Address:
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      resident:
+        $ref: "#/definitions/Person"
+  Node:
+    type: object
+    properties:
+      value:
+        type: string
+      children:
+        type: array
+        items:
+          $ref: "#/definitions/Node"
+  Employee:
+    allOf:
+      - $ref: "#/definitions/Person"
+      - type: object
+        properties:
+          employeeId:
+            type: string
+          department:
+            type: string
+

@@ -1,0 +1,118 @@
+openapi: "3.1.0"
+info:
+  title: "OpenAPI 3.1 Reference Override Test"
+  version: "1.0.0"
+  description: "Test summary and description override in Reference Objects"
+servers:
+  - url: "https://api.example.com/v1"
+paths:
+  /pets:
+    get:
+      summary: "List pets"
+      parameters:
+        - $ref: "#/components/parameters/limitParam"
+          summary: "Pagination limit"
+          description: "Maximum number of pets to return in a single page"
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetList"
+                summary: "Array of pets"
+                description: "A paginated list of pets in the system"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /pets/{id}:
+    get:
+      summary: "Get pet by ID"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+                summary: "Single pet entity"
+                description: "Detailed information about a specific pet"
+        "404":
+          $ref: "#/components/responses/NotFound"
+          description: "The requested pet was not found"
+components:
+  schemas:
+    Pet:
+      type: object
+      title: "Pet"
+      description: "A pet in the system"
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        status:
+          type: string
+          enum: [available, pending, sold]
+        category:
+          $ref: "#/components/schemas/Category"
+    PetList:
+      type: array
+      title: "Pet List"
+      description: "List of pets"
+      items:
+        $ref: "#/components/schemas/Pet"
+    Category:
+      type: object
+      title: "Category"
+      description: "Pet category"
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    Error:
+      type: object
+      title: "Error"
+      description: "Error response"
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+  parameters:
+    limitParam:
+      name: limit
+      in: query
+      description: "Number of items to return"
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    NotFound:
+      description: "Resource not found"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServerError:
+      description: "Internal server error"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+

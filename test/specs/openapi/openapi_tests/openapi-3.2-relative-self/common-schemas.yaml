@@ -1,0 +1,29 @@
+Address:
+  type: object
+  required:
+    - street
+    - city
+  properties:
+    street:
+      type: string
+    city:
+      type: string
+    state:
+      type: string
+    zipCode:
+      type: string
+    country:
+      type: string
+Category:
+  type: object
+  required:
+    - id
+    - name
+  properties:
+    id:
+      type: integer
+    name:
+      type: string
+    description:
+      type: string
+
