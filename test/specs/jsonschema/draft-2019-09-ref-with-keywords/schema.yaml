@@ -1,0 +1,69 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+title: "Draft 2019-09 $ref with Adjacent Keywords Test"
+type: object
+properties:
+  person:
+    $ref: "#/$defs/Person"
+    title: "Person Schema"
+    description: "A person with additional constraints"
+    additionalProperties: false
+  
+  employee:
+    allOf:
+      - $ref: "#/$defs/Person"
+    properties:
+      employeeId:
+        type: string
+      department:
+        type: string
+    required: ["employeeId"]
+  
+  constrainedString:
+    $ref: "#/$defs/BaseString"
+    minLength: 5
+    maxLength: 100
+    pattern: "^[A-Za-z]+$"
+  
+  conditionalPerson:
+    $ref: "#/$defs/Person"
+    if:
+      properties:
+        age:
+          minimum: 18
+    then:
+      properties:
+        canVote:
+          const: true
+    else:
+      properties:
+        canVote:
+          const: false
+  
+  overriddenPerson:
+    $ref: "#/$defs/PersonWithTitle"
+    title: "Overridden Title"
+    description: "Additional description"
+
+$defs:
+  Person:
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+    required: ["name"]
+  
+  PersonWithTitle:
+    type: object
+    title: "Original Title"
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+    required: ["name"]
+  
+  BaseString:
+    type: string
+

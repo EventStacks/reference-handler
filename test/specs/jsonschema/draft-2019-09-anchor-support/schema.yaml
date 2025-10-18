@@ -1,0 +1,63 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+title: "Draft 2019-09 $anchor Support Test"
+type: object
+properties:
+  person:
+    $ref: "#person-def"
+  address:
+    $ref: "#address-def"
+  company:
+    $ref: "#/$defs/Company"
+  employee:
+    type: object
+    properties:
+      personalInfo:
+        $ref: "#person-def"
+      workInfo:
+        $ref: "#work-info"
+
+$defs:
+  Person:
+    $anchor: "person-def"
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+        minimum: 0
+    required: ["name"]
+  
+  Address:
+    $anchor: "address-def"
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      zipCode:
+        type: string
+        pattern: "^[0-9]{5}$"
+    required: ["street", "city"]
+  
+  Company:
+    type: object
+    properties:
+      name:
+        type: string
+      employees:
+        type: array
+        items:
+          type: string
+  
+  WorkInfo:
+    $anchor: "work-info"
+    type: object
+    properties:
+      department:
+        type: string
+      salary:
+        type: number
+        minimum: 0
+

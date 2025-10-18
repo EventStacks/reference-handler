@@ -1,0 +1,24 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+title: "Draft 2019-09 Detection Test"
+type: object
+properties:
+  person:
+    $ref: "#person-anchor"
+  
+  personWithKeywords:
+    $ref: "#person-anchor"
+    title: "Person with Extra Keywords"
+    description: "This demonstrates adjacent keywords working with $ref"
+
+$defs:
+  Person:
+    $anchor: "person-anchor"
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+        minimum: 0
+    required: ["name"]
+

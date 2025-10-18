@@ -1,0 +1,21 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+title: "Circular Reference Test with $anchor"
+type: object
+
+properties:
+  node:
+    $ref: "#node-def"
+
+$defs:
+  Node:
+    $anchor: "node-def"
+    type: object
+    properties:
+      value:
+        type: string
+      children:
+        type: array
+        items:
+          $ref: "#node-def"
+    required: ["value"]
+

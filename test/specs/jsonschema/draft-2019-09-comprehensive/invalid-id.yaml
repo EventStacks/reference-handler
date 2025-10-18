@@ -1,0 +1,9 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/schema.json#invalid-fragment"
+title: "Schema with Invalid $id (contains fragment)"
+type: object
+
+properties:
+  name:
+    type: string
+

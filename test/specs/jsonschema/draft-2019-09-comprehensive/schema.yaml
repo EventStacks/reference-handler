@@ -1,0 +1,69 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/user-schema.json"
+title: "Comprehensive Draft 2019-09 Test Schema"
+type: object
+
+properties:
+  user:
+    $ref: "#user-def"
+  
+  adminUser:
+    $ref: "#user-def"
+    title: "Administrator User"
+    properties:
+      permissions:
+        type: array
+        items:
+          type: string
+    required: ["permissions"]
+  
+  address:
+    $id: "https://example.com/address.json"
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+      coordinates:
+        $id: "https://example.com/geo.json"
+        type: object
+        properties:
+          latitude:
+            type: number
+            minimum: -90
+            maximum: 90
+          longitude:
+            type: number
+            minimum: -180
+            maximum: 180
+
+$defs:
+  User:
+    $anchor: "user-def"
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      email:
+        type: string
+        format: email
+      profile:
+        $ref: "#profile-def"
+    required: ["id", "name", "email"]
+  
+  Profile:
+    $anchor: "profile-def"
+    type: object
+    properties:
+      bio:
+        type: string
+      avatar:
+        type: string
+        format: uri
+      preferences:
+        type: object
+        additionalProperties: true
+

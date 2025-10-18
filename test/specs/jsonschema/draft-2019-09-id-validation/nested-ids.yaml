@@ -1,0 +1,22 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/schemas/root.json"
+title: "Root Schema with Nested IDs"
+type: object
+properties:
+  person:
+    $id: "https://example.com/schemas/person.json"
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+  address:
+    $id: "https://example.com/schemas/address.json"
+    type: object
+    properties:
+      street:
+        type: string
+      city:
+        type: string
+

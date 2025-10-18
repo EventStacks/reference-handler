@@ -1,0 +1,17 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+title: "Draft 2019-09 Adjacent Keywords Test"
+type: object
+properties:
+  person:
+    $ref: "#/$defs/Person"
+    title: "Person Schema"
+    description: "A person object"
+$defs:
+  Person:
+    type: object
+    properties:
+      name:
+        type: string
+      age:
+        type: integer
+    required: ["name"]

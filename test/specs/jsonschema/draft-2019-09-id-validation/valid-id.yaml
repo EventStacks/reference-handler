@@ -1,0 +1,11 @@
+$schema: "https://json-schema.org/draft/2019-09/schema"
+$id: "https://example.com/schemas/person.json"
+title: "Person Schema with Valid $id"
+type: object
+properties:
+  name:
+    type: string
+  age:
+    type: integer
+    minimum: 0
+

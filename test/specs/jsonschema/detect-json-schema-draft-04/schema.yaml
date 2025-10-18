@@ -1,0 +1,17 @@
+$schema: "http://json-schema.org/draft-04/schema#"
+title: "JSON Schema Draft 04 Example"
+type: object
+properties:
+  name:
+    type: string
+  age:
+    type: integer
+    minimum: 0
+definitions:
+  Person:
+    type: object
+    properties:
+      firstName:
+        type: string
+      lastName:
+        type: string
