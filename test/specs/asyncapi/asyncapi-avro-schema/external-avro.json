@@ -1,0 +1,76 @@
+{
+  "type": "record",
+  "name": "ProductEvent",
+  "namespace": "com.example.products",
+  "doc": "Product event schema using Apache Avro",
+  "fields": [
+    {
+      "name": "productId",
+      "type": "string",
+      "doc": "Unique identifier for the product"
+    },
+    {
+      "name": "action",
+      "type": {
+        "type": "enum",
+        "name": "ProductAction",
+        "symbols": ["CREATED", "UPDATED", "DELETED", "PRICE_CHANGED"]
+      },
+      "doc": "Action performed on the product"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "doc": "Event timestamp in milliseconds since epoch"
+    },
+    {
+      "name": "product",
+      "type": {
+        "type": "record",
+        "name": "Product",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string",
+            "doc": "Product name"
+          },
+          {
+            "name": "price",
+            "type": {
+              "type": "bytes",
+              "logicalType": "decimal",
+              "precision": 10,
+              "scale": 2
+            },
+            "doc": "Product price as decimal"
+          },
+          {
+            "name": "category",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Product category, optional"
+          },
+          {
+            "name": "inStock",
+            "type": "boolean",
+            "default": true,
+            "doc": "Whether product is in stock"
+          }
+        ]
+      },
+      "doc": "Product details"
+    },
+    {
+      "name": "previousValues",
+      "type": [
+        "null",
+        {
+          "type": "map",
+          "values": "string"
+        }
+      ],
+      "default": null,
+      "doc": "Previous values for update events, optional"
+    }
+  ]
+}

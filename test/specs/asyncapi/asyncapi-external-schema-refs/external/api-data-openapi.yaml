@@ -1,0 +1,73 @@
+openapi: "3.1.0"
+info:
+  title: "External API Data Schema"
+  version: "1.0.0"
+
+components:
+  schemas:
+    APIData:
+      type: object
+      required:
+        - endpoint
+        - method
+        - timestamp
+      properties:
+        endpoint:
+          type: string
+          format: uri-reference
+          example: "/api/v1/external"
+        method:
+          type: string
+          enum: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        queryParameters:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+        requestBody:
+          type: object
+          description: "API request body"
+        responseData:
+          $ref: "#/components/schemas/APIResponse"
+        timestamp:
+          type: string
+          format: date-time
+          readOnly: true
+        duration:
+          type: number
+          minimum: 0
+          description: "Request duration in milliseconds"
+          readOnly: true
+      additionalProperties: false
+    
+    APIResponse:
+      type: object
+      required:
+        - statusCode
+      properties:
+        statusCode:
+          type: integer
+          minimum: 100
+          maximum: 599
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        body:
+          type: object
+          description: "Response body content"
+        contentType:
+          type: string
+          example: "application/json"
+        size:
+          type: integer
+          minimum: 0
+          description: "Response size in bytes"
+          readOnly: true
+      additionalProperties: false

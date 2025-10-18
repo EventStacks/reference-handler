@@ -1,0 +1,133 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with OpenAPI Schema"
+  version: "1.0.0"
+  description: "AsyncAPI document that references OpenAPI schemas"
+
+servers:
+  production:
+    host: "gateway.example.com"
+    protocol: "http"
+
+operations:
+  onAPIEventReceived:
+    action: receive
+    channel:
+      $ref: "#/channels/apiEvents"
+    messages:
+      - $ref: "#/components/messages/APIEventReceived"
+  
+  sendAPIResponse:
+    action: send
+    channel:
+      $ref: "#/channels/apiResponses"
+    messages:
+      - $ref: "#/components/messages/APIResponse"
+
+channels:
+  apiEvents:
+    address: "api.events"
+    messages:
+      APIEventReceived:
+        $ref: "#/components/messages/APIEventReceived"
+  
+  apiResponses:
+    address: "api.responses"
+    messages:
+      APIResponse:
+        $ref: "#/components/messages/APIResponse"
+
+components:
+  messages:
+    APIEventReceived:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.oai.openapi+json;version=3.1.0"
+        schema:
+          type: object
+          required:
+            - eventId
+            - endpoint
+            - method
+            - timestamp
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            endpoint:
+              type: string
+              format: uri-reference
+              example: "/api/v1/users"
+            method:
+              type: string
+              enum: ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
+            headers:
+              type: object
+              additionalProperties:
+                type: string
+            queryParams:
+              type: object
+              additionalProperties:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+            requestBody:
+              type: object
+              description: "Request body content"
+            response:
+              type: object
+              required:
+                - statusCode
+              properties:
+                statusCode:
+                  type: integer
+                  minimum: 100
+                  maximum: 599
+                headers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                body:
+                  type: object
+                  description: "Response body content"
+            error:
+              $ref: "api-spec.yaml#/components/schemas/Error"
+            apiSpec:
+              $ref: "api-spec.yaml"
+            timestamp:
+              type: string
+              format: date-time
+          additionalProperties: false
+    
+    APIResponse:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.oai.openapi+json;version=3.1.0"
+        schema:
+          type: object
+          required:
+            - responseId
+            - originalEventId
+            - status
+          properties:
+            responseId:
+              type: string
+              format: uuid
+            originalEventId:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: ["success", "error", "timeout"]
+            processingTime:
+              type: number
+              minimum: 0
+              description: "Processing time in milliseconds"
+            result:
+              type: object
+              description: "Processing result"
+            error:
+              $ref: "api-spec.yaml#/components/schemas/Error"
+          additionalProperties: false

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "External Conflict Schema - $schema says Draft 2019-09 but schemaFormat says Draft 7",
+  "type": "object",
+  "required": ["userId", "action", "metadata"],
+  "properties": {
+    "userId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "action": {
+      "type": "string",
+      "enum": ["create", "update", "delete", "view"]
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web", "mobile", "api", "batch"]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      },
+      "required": ["timestamp", "source"]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    }
+  },
+  "unevaluatedProperties": false,
+  "dependentSchemas": {
+    "priority": {
+      "if": {
+        "properties": {
+          "priority": {
+            "const": "critical"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "escalationRequired": {
+            "const": true
+          }
+        },
+        "required": ["escalationRequired"]
+      }
+    }
+  }
+}

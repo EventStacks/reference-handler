@@ -1,0 +1,195 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI Conflicting Schema Information Test"
+  version: "1.0.0"
+  description: "AsyncAPI document testing conflicting schema information where schemaFormat and $schema property disagree"
+
+servers:
+  production:
+    host: "conflict.example.com"
+    protocol: "amqp"
+
+operations:
+  onConflictEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/conflictEvents"
+    messages:
+      - $ref: "#/components/messages/ConflictMessage1"
+      - $ref: "#/components/messages/ConflictMessage2"
+      - $ref: "#/components/messages/ConflictMessage3"
+      - $ref: "#/components/messages/NoSchemaPropertyMessage"
+      - $ref: "#/components/messages/ExternalConflictMessage"
+
+channels:
+  conflictEvents:
+    address: "events.conflict"
+    messages:
+      ConflictMessage1:
+        $ref: "#/components/messages/ConflictMessage1"
+      ConflictMessage2:
+        $ref: "#/components/messages/ConflictMessage2"
+      ConflictMessage3:
+        $ref: "#/components/messages/ConflictMessage3"
+      NoSchemaPropertyMessage:
+        $ref: "#/components/messages/NoSchemaPropertyMessage"
+      ExternalConflictMessage:
+        $ref: "#/components/messages/ExternalConflictMessage"
+
+components:
+  messages:
+    # Case 1: schemaFormat says Draft 7, but $schema says Draft 2019-09
+    # The $schema property should take precedence
+    ConflictMessage1:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $schema: "https://json-schema.org/draft/2019-09/schema"
+          title: "Conflict Message 1 - $schema wins"
+          type: object
+          required: ["id", "name", "price"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+            price:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            discountPrice:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            category:
+              type: string
+              enum: ["electronics", "clothing", "books"]
+          # Draft 2019-09 features (should be respected despite schemaFormat saying Draft 7)
+          unevaluatedProperties: false
+          dependentSchemas:
+            discountPrice:
+              properties:
+                discountReason:
+                  type: string
+                  enum: ["sale", "clearance", "promotion"]
+              required: ["discountReason"]
+    
+    # Case 2: schemaFormat says Draft 2020-12, but $schema says Draft 7
+    # The $schema property should take precedence
+    ConflictMessage2:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2020-12"
+        schema:
+          $schema: "http://json-schema.org/draft-07/schema#"
+          title: "Conflict Message 2 - $schema wins"
+          type: object
+          required: ["id", "email", "age"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+            age:
+              type: integer
+              minimum: 0
+              maximum: 150
+            # This would be prefixItems in Draft 2020-12, but using regular array for Draft 7
+            coordinates:
+              type: array
+              items:
+                type: number
+              minItems: 2
+              maxItems: 2
+          # Draft 7 features (should be respected despite schemaFormat saying Draft 2020-12)
+          if:
+            properties:
+              age:
+                minimum: 18
+          then:
+            properties:
+              canVote:
+                const: true
+          else:
+            properties:
+              canVote:
+                const: false
+    
+    # Case 3: schemaFormat says Draft 2019-09, but $schema says Draft 2020-12
+    # The $schema property should take precedence
+    ConflictMessage3:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2019-09"
+        schema:
+          $schema: "https://json-schema.org/draft/2020-12/schema"
+          title: "Conflict Message 3 - $schema wins"
+          type: object
+          required: ["orderId", "coordinates"]
+          properties:
+            orderId:
+              type: string
+              format: uuid
+            # Draft 2020-12 prefixItems feature (should be respected despite schemaFormat saying Draft 2019-09)
+            coordinates:
+              type: array
+              prefixItems:
+                - type: number
+                  minimum: -90
+                  maximum: 90
+                - type: number
+                  minimum: -180
+                  maximum: 180
+              items: false
+            total:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+          unevaluatedProperties: false
+    
+    # Case 4: schemaFormat specified but no $schema property
+    # Should use schemaFormat
+    NoSchemaPropertyMessage:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          title: "No Schema Property Message - schemaFormat used"
+          type: object
+          required: ["id", "status", "age"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: ["active", "inactive", "pending"]
+            age:
+              type: integer
+              minimum: 0
+          # Draft 7 conditional schema (should work since schemaFormat says Draft 7)
+          if:
+            properties:
+              age:
+                minimum: 21
+          then:
+            properties:
+              canDrink:
+                const: true
+          else:
+            properties:
+              canDrink:
+                const: false
+    
+    # Case 5: External reference with conflicting information
+    ExternalConflictMessage:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $ref: "external-conflict.json"

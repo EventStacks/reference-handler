@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "title": "Product Info (Draft 2019-09)",
+  "type": "object",
+  "required": ["id", "name", "price"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string"
+    },
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.01
+    },
+    "discountPrice": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.01
+    },
+    "category": {
+      "type": "string",
+      "enum": ["electronics", "clothing", "books", "home", "sports"]
+    },
+    "metadata": {
+      "$ref": "#/$defs/productMetadata"
+    }
+  },
+  "unevaluatedProperties": false,
+  "dependentSchemas": {
+    "discountPrice": {
+      "properties": {
+        "discountReason": {
+          "type": "string",
+          "enum": ["sale", "clearance", "promotion", "bulk"]
+        }
+      },
+      "required": ["discountReason"]
+    }
+  },
+  "$defs": {
+    "productMetadata": {
+      "type": "object",
+      "properties": {
+        "brand": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "length": {"type": "number", "minimum": 0},
+            "width": {"type": "number", "minimum": 0},
+            "height": {"type": "number", "minimum": 0}
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

@@ -1,0 +1,196 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI Multi Format Schema Test"
+  version: "1.0.0"
+  description: "AsyncAPI document testing Multi Format Schema support with different schemaFormat values"
+
+servers:
+  production:
+    host: "multiformat.example.com"
+    protocol: "mqtt"
+
+operations:
+  onMultiFormatEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/multiFormatEvents"
+    messages:
+      - $ref: "#/components/messages/Draft7Message"
+      - $ref: "#/components/messages/Draft2019Message"
+      - $ref: "#/components/messages/Draft2020Message"
+      - $ref: "#/components/messages/DefaultMessage"
+      - $ref: "#/components/messages/ExternalDraft7Message"
+
+channels:
+  multiFormatEvents:
+    address: "events.multiformat"
+    messages:
+      Draft7Message:
+        $ref: "#/components/messages/Draft7Message"
+      Draft2019Message:
+        $ref: "#/components/messages/Draft2019Message"
+      Draft2020Message:
+        $ref: "#/components/messages/Draft2020Message"
+      DefaultMessage:
+        $ref: "#/components/messages/DefaultMessage"
+      ExternalDraft7Message:
+        $ref: "#/components/messages/ExternalDraft7Message"
+
+components:
+  messages:
+    # JSON Schema Draft 7 with explicit schemaFormat
+    Draft7Message:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $schema: "http://json-schema.org/draft-07/schema#"
+          title: "Draft 7 Message"
+          type: object
+          required: ["id", "email", "timestamp"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+              minLength: 1
+            age:
+              type: integer
+              minimum: 0
+              maximum: 150
+            timestamp:
+              type: string
+              format: date-time
+          # Draft 7 conditional schema
+          if:
+            properties:
+              age:
+                minimum: 18
+          then:
+            properties:
+              canVote:
+                const: true
+          else:
+            properties:
+              canVote:
+                const: false
+    
+    # JSON Schema Draft 2019-09 with explicit schemaFormat
+    Draft2019Message:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2019-09"
+        schema:
+          $schema: "https://json-schema.org/draft/2019-09/schema"
+          title: "Draft 2019-09 Message"
+          type: object
+          required: ["productId", "name", "price"]
+          properties:
+            productId:
+              type: string
+              format: uuid
+            name:
+              type: string
+              minLength: 1
+            price:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            discountPrice:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+            category:
+              type: string
+              enum: ["electronics", "clothing", "books"]
+          unevaluatedProperties: false
+          dependentSchemas:
+            discountPrice:
+              properties:
+                discountReason:
+                  type: string
+                  enum: ["sale", "clearance", "promotion"]
+              required: ["discountReason"]
+    
+    # JSON Schema Draft 2020-12 with explicit schemaFormat
+    Draft2020Message:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-2020-12"
+        schema:
+          $schema: "https://json-schema.org/draft/2020-12/schema"
+          title: "Draft 2020-12 Message"
+          type: object
+          required: ["orderId", "items", "coordinates"]
+          properties:
+            orderId:
+              type: string
+              format: uuid
+            items:
+              type: array
+              items:
+                type: object
+                required: ["productId", "quantity"]
+                properties:
+                  productId:
+                    type: string
+                    format: uuid
+                  quantity:
+                    type: integer
+                    minimum: 1
+                  price:
+                    type: number
+                    minimum: 0
+                unevaluatedProperties: false
+              minItems: 1
+            # Draft 2020-12 prefixItems feature
+            coordinates:
+              type: array
+              prefixItems:
+                - type: number
+                  minimum: -90
+                  maximum: 90
+                - type: number
+                  minimum: -180
+                  maximum: 180
+              items: false
+            total:
+              type: number
+              minimum: 0
+              multipleOf: 0.01
+          unevaluatedProperties: false
+    
+    # Default AsyncAPI schema (no schemaFormat specified - should default to AsyncAPI)
+    DefaultMessage:
+      contentType: "application/json"
+      payload:
+        schema:
+          title: "Default AsyncAPI Message"
+          type: object
+          required: ["id", "eventType", "timestamp"]
+          properties:
+            id:
+              type: string
+              format: uuid
+            eventType:
+              type: string
+              enum: ["created", "updated", "deleted"]
+            timestamp:
+              type: string
+              format: date-time
+            data:
+              type: object
+              description: "Event-specific data"
+          additionalProperties: false
+    
+    # External reference with explicit schemaFormat
+    ExternalDraft7Message:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/schema+json;version=draft-07"
+        schema:
+          $ref: "external-draft7.json"

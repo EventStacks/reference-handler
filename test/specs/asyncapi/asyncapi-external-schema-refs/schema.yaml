@@ -1,0 +1,84 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with External Schema References"
+  version: "1.0.0"
+  description: "AsyncAPI document that references external files of different schema types"
+
+servers:
+  production:
+    host: "external.example.com"
+    protocol: "kafka"
+
+operations:
+  onExternalRefsEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/externalEvents"
+    messages:
+      - $ref: "#/components/messages/ExternalRefsEvent"
+
+channels:
+  externalEvents:
+    address: "events.external"
+    messages:
+      ExternalRefsEvent:
+        $ref: "#/components/messages/ExternalRefsEvent"
+
+components:
+  messages:
+    ExternalRefsEvent:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.aai.asyncapi+json;version=3.0.0"
+        schema:
+          type: object
+          required:
+            - eventId
+            - timestamp
+            - user
+            - product
+            - order
+            - apiData
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            timestamp:
+              type: string
+              format: date-time
+            
+            # External JSON Schema Draft 7 reference
+            user:
+              $ref: "external/user-draft7.json"
+            
+            # External JSON Schema Draft 2019-09 reference
+            product:
+              $ref: "external/product-draft2019.json"
+            
+            # External JSON Schema Draft 2020-12 reference
+            order:
+              $ref: "external/order-draft2020.json"
+            
+            # External OpenAPI schema reference
+            apiData:
+              $ref: "external/api-data-openapi.yaml#/components/schemas/APIData"
+            
+            # Reference to shared types (tests relative path resolution)
+            sharedTypes:
+              $ref: "external/shared/common-types.json"
+            
+            # Additional metadata
+            metadata:
+              type: object
+              properties:
+                source:
+                  type: string
+                  enum: ["external_system", "batch_import", "api_gateway"]
+                processingTime:
+                  type: number
+                  minimum: 0
+                correlationId:
+                  type: string
+                  format: uuid
+              required: ["source"]
+          additionalProperties: false

@@ -1,0 +1,84 @@
+asyncapi: "3.0.0"
+info:
+  title: "AsyncAPI with Mixed Nested References"
+  version: "1.0.0"
+  description: "AsyncAPI document that references multiple schema types in a single message"
+
+servers:
+  production:
+    host: "mixed.example.com"
+    protocol: "mqtt"
+
+operations:
+  onMixedEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/mixedEvents"
+    messages:
+      - $ref: "#/components/messages/MixedEvent"
+
+channels:
+  mixedEvents:
+    address: "events.mixed"
+    messages:
+      MixedEvent:
+        $ref: "#/components/messages/MixedEvent"
+
+components:
+  messages:
+    MixedEvent:
+      contentType: "application/json"
+      payload:
+        schemaFormat: "application/vnd.aai.asyncapi+json;version=3.0.0"
+        schema:
+          type: object
+          required:
+            - eventId
+            - eventType
+            - timestamp
+            - userProfile
+            - productInfo
+            - orderDetails
+            - apiResponse
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            eventType:
+              type: string
+              enum: ["user_action", "product_update", "order_change", "api_call"]
+            timestamp:
+              type: string
+              format: date-time
+            
+            # Reference to JSON Schema Draft 7
+            userProfile:
+              $ref: "user-profile-draft7.json"
+            
+            # Reference to JSON Schema Draft 2019-09
+            productInfo:
+              $ref: "product-info-draft2019.json"
+            
+            # Reference to JSON Schema Draft 2020-12
+            orderDetails:
+              $ref: "order-details-draft2020.json"
+            
+            # Reference to OpenAPI schema
+            apiResponse:
+              $ref: "api-response-openapi.yaml#/components/schemas/APIResponse"
+            
+            # Additional AsyncAPI native schema
+            metadata:
+              type: object
+              properties:
+                source:
+                  type: string
+                  enum: ["web", "mobile", "api", "batch"]
+                version:
+                  type: string
+                  pattern: "^\\d+\\.\\d+\\.\\d+$"
+                correlationId:
+                  type: string
+                  format: uuid
+              required: ["source", "version"]
+          additionalProperties: false
